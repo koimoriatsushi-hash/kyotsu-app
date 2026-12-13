@@ -1038,7 +1038,7 @@ i を 1 から 4 まで 1 ずつ増やしながら繰り返す：
       blueprints: {},
       settings: {
         apiKey: '',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.8-flash-flash',
         autoExpandExplanation: true
       }
     };
@@ -1100,7 +1100,7 @@ i を 1 から 4 まで 1 ずつ増やしながら繰り返す：
             : JSON.parse(JSON.stringify(INITIAL_TEXTBOOKS));
           appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS, parsed.blueprints || {});
           appState.settings = Object.assign(
-            { apiKey: '', model: 'gemini-2.5-flash', autoExpandExplanation: true },
+            { apiKey: '', model: 'gemini-3.8-flash-flash', autoExpandExplanation: true },
             parsed.settings || {}
           );
         } else {
@@ -2405,7 +2405,7 @@ ${context}
     async function callGeminiWithBackoff(promptText, jsonMode = true) {
       const apiKey = (appState.settings.apiKey || '').trim();
       if (!apiKey) throw new Error('APIキーが設定されていません');
-      const model = (appState.settings.model || 'gemini-2.5-flash').trim();
+      const model = (appState.settings.model || 'gemini-3.8-flash-flash').trim();
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const payload = {
         contents: [{ parts: [{ text: promptText }] }],
@@ -2991,8 +2991,8 @@ ${context}
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">使用モデル</label>
                 <select id="select-api-model" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
-                  <option value="gemini-2.5-flash" ${appState.settings.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（推奨・高速）</option>
-                  <option value="gemini-2.5-pro" ${appState.settings.model === 'gemini-2.5-pro' ? 'selected' : ''}>gemini-2.5-pro（高精度）</option>
+                  <option value="gemini-3.8-flash-flash" ${appState.settings.model === 'gemini-3.8-flash-flash' ? 'selected' : ''}>gemini-3.8-flash-flash（推奨・高速）</option>
+                  <option value="gemini-3.8-flash-pro" ${appState.settings.model === 'gemini-3.8-flash-pro' ? 'selected' : ''}>gemini-3.8-flash-pro（高精度）</option>
                 </select>
               </div>
             </div>
@@ -3124,7 +3124,7 @@ ${context}
     }
     function saveApiSettings() {
       appState.settings.apiKey = document.getElementById('input-api-key')?.value?.trim() || '';
-      appState.settings.model = document.getElementById('select-api-model')?.value || 'gemini-2.5-flash';
+      appState.settings.model = document.getElementById('select-api-model')?.value || 'gemini-3.8-flash-flash';
       saveState();
       showToast('API設定を保存しました', 'success');
     }
