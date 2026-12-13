@@ -1,7 +1,2450 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
+  <meta charset="UTF-8" /><!DOCTYPE html>
+<html lang="ja">
+<head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kyotsu Test Studio Ver.2.5 — 全9科目対応 共通テスト演習＆オーダーメイド教科書</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('practice')">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm">
+          共
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base md:text-lg font-extrabold tracking-tight text-slate-900 leading-none">Kyotsu Test Studio</h1>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-700">Ver.2.5</span>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-tight mt-0.5">全9科目対応 × 弱点克服・オーダーメイド教科書</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <button onclick="switchTab('practice')" id="nav-desk-practice" class="px-4 py-2 rounded-lg text-sm font-bold transition-all">
+          📝 演習
+        </button>
+        <button onclick="switchTab('review')" id="nav-desk-review" class="px-4 py-2 rounded-lg text-sm font-bold transition-all flex items-center gap-1.5">
+          📚 要復習＆講義室
+          <span id="badge-desk-review" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+        </button>
+        <button onclick="switchTab('analytics')" id="nav-desk-analytics" class="px-4 py-2 rounded-lg text-sm font-bold transition-all">
+          📊 分析
+        </button>
+        <button onclick="switchTab('settings')" id="nav-desk-settings" class="px-4 py-2 rounded-lg text-sm font-bold transition-all">
+          ⚙️ 管理・設定
+        </button>
+      </nav>
+
+      <!-- API Status Pill -->
+      <button onclick="switchTab('settings')" id="api-status-pill" class="text-xs px-3 py-1.5 rounded-full border font-bold flex items-center gap-1.5 transition-colors shrink-0">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span>API未設定</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 md:py-7 pb-24 md:pb-10"></main>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 flex justify-around items-center shadow-lg">
+    <button onclick="switchTab('practice')" id="nav-mob-practice" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold">
+      <span class="text-lg leading-none mb-0.5">📝</span>
+      <span>演習</span>
+    </button>
+    <button onclick="switchTab('review')" id="nav-mob-review" class="relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold">
+      <span class="text-lg leading-none mb-0.5">📚</span>
+      <span>復習・講義</span>
+      <span id="badge-mob-review" class="hidden absolute top-0.5 right-1.5 px-1.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+    </button>
+    <button onclick="switchTab('analytics')" id="nav-mob-analytics" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold">
+      <span class="text-lg leading-none mb-0.5">📊</span>
+      <span>分析</span>
+    </button>
+    <button onclick="switchTab('settings')" id="nav-mob-settings" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold">
+      <span class="text-lg leading-none mb-0.5">⚙️</span>
+      <span>管理・設定</span>
+    </button>
+  </nav>
+
+  <!-- ==================== TOAST & MODAL ==================== -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden fade-in"></div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. SUBJECTS & SKILLS MASTER (全9科目・5単元レーダー軸)
+    // =========================================================================
+    const STORAGE_KEY = 'kyotsu_studio_v2_5_data';
+    const LEGACY_KEYS = ['kyotsu_studio_v2_4_data', 'kyotsu_studio_v2_3_data', 'kyotsu_studio_v2_2_data', 'kyotsu_studio_v2_1_data', 'kyotsu_studio_v1_data'];
+
+    const SUBJECT_CATEGORIES = [
+      { id: 'science', label: '理科基礎', subjects: ['earth', 'chemistry', 'biology', 'physics'] },
+      { id: 'social', label: '地歴公民', subjects: ['geography', 'world_history', 'japanese_history', 'politics_econ'] },
+      { id: 'info', label: '情報', subjects: ['info'] }
+    ];
+
+    const SUBJECTS = {
+      earth: {
+        id: 'earth', name: '地学基礎', category: 'science', color: '#059669', badge: 'bg-emerald-100 text-emerald-800',
+        axes: ['固体地球・プレート', '地史・化石・地層', '大気・気象', '海洋・気候変動', '宇宙・太陽系']
+      },
+      chemistry: {
+        id: 'chemistry', name: '化学基礎', category: 'science', color: '#0284c7', badge: 'bg-sky-100 text-sky-800',
+        axes: ['物質の構成・結合', '物質量・化学反応式', '酸と塩基・中和', '酸化還元・電池', '日常生活・実験考察']
+      },
+      biology: {
+        id: 'biology', name: '生物基礎', category: 'science', color: '#16a34a', badge: 'bg-green-100 text-green-800',
+        axes: ['細胞・代謝・エネルギー', 'DNA・遺伝情報の発現', '体内環境・恒常性', '免疫・生体防御', '植生・生態系・保全']
+      },
+      physics: {
+        id: 'physics', name: '物理基礎', category: 'science', color: '#2563eb', badge: 'bg-blue-100 text-blue-800',
+        axes: ['運動と力', '仕事と力学的エネルギー', '熱とエネルギー', '波動', '電気・エネルギーと社会']
+      },
+      geography: {
+        id: 'geography', name: '地理', category: 'social', color: '#d97706', badge: 'bg-amber-100 text-amber-800',
+        axes: ['地図・GIS・自然環境', '資源・産業・貿易', '人口・都市・村落', '生活文化・民族・宗教', '地誌・地域調査']
+      },
+      world_history: {
+        id: 'world_history', name: '世界史', category: 'social', color: '#e11d48', badge: 'bg-rose-100 text-rose-800',
+        axes: ['古代・古典文明', '中世・ユーラシア交流', '近世・諸帝国と大航海', '近代・市民革命と帝国主義', '現代・世界大戦と冷戦以降']
+      },
+      japanese_history: {
+        id: 'japanese_history', name: '日本史', category: 'social', color: '#b45309', badge: 'bg-orange-100 text-orange-800',
+        axes: ['原始・古代', '中世', '近世', '近代', '現代']
+      },
+      politics_econ: {
+        id: 'politics_econ', name: '政治・経済', category: 'social', color: '#0f766e', badge: 'bg-teal-100 text-teal-800',
+        axes: ['民主政治・日本国憲法', '日本の政治機構・地方自治', '市場経済・金融・財政', '日本経済・労働・社会保障', '国際政治・国際経済']
+      },
+      info: {
+        id: 'info', name: '情報Ⅰ', category: 'info', color: '#7c3aed', badge: 'bg-violet-100 text-violet-800',
+        axes: ['情報社会・法規・セキュリティ', 'コミュニケーション・デザイン', 'コンピュータ・デジタル表現', 'ネットワーク・データベース', 'アルゴリズム・データ分析']
+      }
+    };
+
+    const SKILLS_META = [
+      { id: 'knowledge', label: '知識・定義' },
+      { id: 'graph',     label: 'グラフ・資料読解' },
+      { id: 'thinking',  label: '思考・反実仮想' },
+      { id: 'trap',      label: 'ひっかけ回避' },
+      { id: 'stability', label: '計算・処理安定' }
+    ];
+
+    // =========================================================================
+    // 2. DEFAULT PAST-EXAM BLUEPRINTS (全9科目・地学基礎13回分統合版)
+    // =========================================================================
+    const DEFAULT_BLUEPRINTS = {
+      earth: `【地学基礎 共通テスト過去問エッセンス設計書（2017〜2026本試10年＋2024〜2026追試3年 統合版）】
+
+■ 1. 大問構成とリード文のトーン
+・1大問＝小問3〜4問の「テーマ別・完全オリジナル構成」。知識確認→資料読解・計算→メカニズム思考へと段階的に深める。
+・リード文は(1)探究・調査レポート型、(2)高校生と先生／研究員の会話型、(3)自然現象・防災・恵み統合型の3型を使い分ける。
+
+■ 2. 頻出の出題形式とアプリ高精度再現フォーマット
+・【データ表読解】火成岩の化学組成表、2露頭の示準化石産出表、惑星の諸量比較表、高潮の海面変化表。
+・【グラフ自動描画（line / bar）】地殻上下変動と地震周期、降水量P−蒸発量Eの緯度分布、水深と津波所要時間、惑星の相対値棒グラフ、ハッブル・ルメートルの法則。
+・【現場立式型の軽計算】P波・S波発生時刻逆算、SiO2加重平均、津波速度(v=√10h)、高潮吸い上げ(1hPa=1cm)、黒点経度移動からの自転周期。
+
+■ 3. 共通テスト特有のひっかけ・誤文作成ルール（6大パターン）
+(1) 2要素×2要素（4択）の組合せ罠
+(2) 因果・方向・空間の逆転（台風の危険半円、海溝型地震の隆起/沈降）
+(3) 定義のすり替え（リソスフェア/アセノスフェア vs 地殻/マントル、M vs 震度、ホットスポット）
+(4) 「すべて」「同一」などの論理飛躍（同時代対比＝同堆積環境など）
+(5) 単位・桁・スケールの罠（半周180°と1周360°、比率の逆掛け）
+(6) 反実仮想（思考実験）でのメカニズム検証（「もし太陽が暗ければハビタブルゾーンは」等）`,
+      chemistry: '・日常の現象や生徒の実験レポート・会話文をリード文に設定する。\n・グラフ（滴定曲線・溶解度曲線など）や実験表から量的関係・反応式を読み取らせる。\n・誤答には「価数の取り違え」「希釈倍率の逆算ミス」「酸化剤・還元剤の逆転」を混ぜる。',
+      biology: '・対照実験の条件比較やグラフ（光合成曲線・酸素解離曲線・免疫応答の抗体量変化など）から論理的に考察させる。\n・誤答には「原因と結果の逆転」「細胞性免疫と体液性免疫の混同」「転写と翻訳の場の取り違え」を混ぜる。',
+      physics: '・v-tグラフ、波のy-x/y-tグラフ、熱量保存、回路のオームの法則など身近な現象のモデル化を出題する。\n・誤答には「グラフの傾きと面積の混同」「正負の符号ミス」「比熱と熱容量の取り違え」を混ぜる。',
+      geography: '・雨温図や統計表（農産物・貿易・人口構成）から地域・気候・産業の因果関係を論理的に絞り込ませる。\n・誤答には「南北半球の季節逆転」「実数と割合（%）の混同」「気候区分と農業形態のミスマッチ」を仕込む。',
+      world_history: '・複数地域の同時代比較（タテとヨコ）や史料・地図・統計の読解を通じて歴史的背景を問う。\n・誤答には「20〜30年の時期ズレ」「王朝・人物・条約名のすり替え」「制度の目的逆転」を仕込む。',
+      japanese_history: '・一次史料・古文書・統計グラフの読み取りと、政治・社会経済・文化の因果関係を問う。\n・誤答には「時代区分（律令・荘園・幕藩・近代）の混同」「政策の主体のすり替え」を仕込む。',
+      politics_econ: '・憲法・政治制度・市場メカニズム・国際経済のグラフやニュース事例をもとに思考させる。\n・誤答には「需要曲線と供給曲線のシフト方向逆転」「金融緩和と引き締めの逆転」「国会の優越規定の混同」を仕込む。',
+      info: '・DNCL擬似言語のトレース、2進数・情報量計算、ネットワーク・データベース、散布図・相関係数の読解を出題する。\n・誤答には「bitとByteの8倍換算ミス」「配列添字の0始まり/1始まりミス」「相関と因果の混同」を仕込む。'
+    };
+
+    // =========================================================================
+    // 3. BUILT-IN QUESTIONS (全30問：地学基礎22問＋他8科目各1問)
+    // =========================================================================
+    const BUILTIN_QUESTIONS = [
+      // --- 地学基礎 セット1（3問） ---
+      {
+        id: 'earth_set1_q1', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_crust_strata', setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: '日本の太平洋沿岸に位置するある岬では、海溝型の大地震が繰り返し発生している。次のグラフは、1930年に発生した大地震の前後における、この岬の地盤の上下方向の変動（1930年地震発生直前を基準値 0 cm とする）を示したものである。地震発生後の期間では、地盤は一定の速度でゆるやかに変動していた。',
+        chart: {
+          type: 'line', title: 'ある岬における地盤の上下方向の変動（1930年地震前後）',
+          labels: ['1900', '1910', '1920', '1930(直前)', '1930(直後)', '1940', '1965', '1990', '2010'],
+          xLabel: '年', yLabel: '上下方向の変動 (cm)',
+          datasets: [{ label: '地盤の高さ (cm)', data: [30, 20, 10, 0, 150, 140, 115, 90, 70], borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.12)', tension: 0, fill: false }]
+        },
+        questionText: '1930年の地震時にこの岬の地盤は急激に [ ア ] した。また、図のような変動が繰り返され、変動が基準値（0 cm）に戻るたびに次の大地震が発生すると仮定すると、大地震の発生間隔は約 [ イ ] 年と推定される。[ ア ]・[ イ ] に入れる語と数値の組合せとして最も適当なものを選べ。',
+        options: ['ア：隆起 ／ イ：150', 'ア：隆起 ／ イ：100', 'ア：沈降 ／ イ：150', 'ア：沈降 ／ イ：100'],
+        correctIndex: 0, skills: ['graph', 'thinking'],
+        explanation: {
+          core: '地震時に 0 cm から +150 cm へ急激に「隆起」し、その後50年間（1940→1990年）で50 cm沈降（年1.0 cm）しているため、150 cm沈降して0 cmに戻る間隔は150年となる。',
+          optionsAnalysis: ['①【○ 正解】正の方向への変動が「隆起」。1940年(+140cm)から1990年(+90cm)の傾きは1.0 cm/年なので、150 ÷ 1.0 = 150年。', '②【× 誤り】沈降速度の計算ミス。', '③【× 誤り】海溝型地震では普段は沈降し、地震時の跳ね上がりで隆起する。逆転の罠。', '④【× 誤り】変動の向き・間隔ともに誤り。'],
+          coreTakeaway: '海溝型地震に伴う地殻変動は「普段：海洋プレートに引きずられてゆっくり沈降 → 地震時：反発して一気に隆起」というノコギリ波サイクルをグラフの形ごと押さえる。',
+          metaPattern: '共通テストではグラフの2点から「傾き（変化量÷経過時間）」を現場で計算させる問題が最頻出。目盛りの基準値と2点の年数を書き出してから割算しよう。',
+          calculation: '1) 1940年：+140 cm、1990年：+90 cm\n2) 沈降速度 ＝ (140 - 90) ÷ (1990 - 1940) ＝ 1.0 cm/年\n3) 発生間隔 ＝ 150 cm ÷ 1.0 cm/年 ＝ 150 年'
+        }, flagged: false
+      },
+      {
+        id: 'earth_set1_q2', subject: 'earth', unit: '地史・化石・地層',
+        setId: 'set_earth_crust_strata', setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: 'この岬の周辺には、過去の隆起によって形成された階段状の地形（海岸段丘）が発達しており、段丘を構成する地層からはさまざまな示相化石が産出する。ある地点の地層を下位から上位へ調べたところ、下部の地層からはサンゴ、中部の地層からはシジミ、上部の地層からはブナの葉の化石がそれぞれ多く見つかった。',
+        questionText: 'これらの示相化石から推定される、この地点における堆積環境の変遷（下部 → 中部 → 上部）として最も適当なものを選べ。',
+        options: [
+          '暖かく浅い海 → 河口付近の汽水域 → 温帯の落葉広葉樹林（陸上）',
+          '冷たく深い海 → 河口付近の汽水域 → 亜寒帯の針葉樹林（陸上）',
+          '暖かく浅い海 → 沖合の深海 → 熱帯の常緑広葉樹林（陸上）',
+          '河口付近の汽水域 → 暖かく浅い海 → 温帯の落葉広葉樹林（陸上）'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: 'サンゴは「暖かく浅く澄んだ海」、シジミは「河口などの汽水域・淡水域」、ブナは「冷温帯の落葉広葉樹林（陸上）」を示す示相化石である。',
+          optionsAnalysis: ['①【○ 正解】浅海→汽水域→陸上へと徐々に浅くなり陸化した（海退・隆起した）変遷と一致する。', '②【× 誤り】サンゴは冷たい深海ではなく暖かい浅海。ブナは温帯の落葉広葉樹。', '③【× 誤り】シジミは深海ではなく汽水域・淡水域。', '④【× 誤り】サンゴとシジミの環境が逆転している。'],
+          coreTakeaway: '示相化石は「長期間生き続け、特定の環境にのみ生息する生物」。サンゴ（暖・浅・澄んだ海）、アサリ（浅い砂浜）、シジミ（汽水・淡水）、ブナ（温帯落葉広葉樹）は必須セット。',
+          metaPattern: '地層は下ほど古く上ほど新しい。化石の並びから「海進（深くなる）」か「海退・隆起（浅くなり陸化）」かを読み取らせる定番構成。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_set1_q3', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_crust_strata', setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: '日本列島は4枚のプレート（北アメリカプレート、ユーラシアプレート、太平洋プレート、フィリピン海プレート）がひしめき合う変動帯に位置しており、海溝沿いから大陸側にかけて特徴的な地震・火山分布がみられる。',
+        questionText: '日本列島周辺のプレート沈み込み帯における地震の震源分布と火山フロントについて述べた文として、最も適当なものを選べ。',
+        options: [
+          '震源の深さは、海溝から大陸側へ向かうにつれてしだいに深くなる面状（和達‐ベニオフ帯）に分布する。',
+          '深発地震は、海洋プレートが海嶺で新しく生まれながら左右に拡大する境界付近で最も多く発生する。',
+          '日本の火山は海溝のすぐそばから大陸側にかけて一様に分布し、火山フロントは海溝軸と一致する。',
+          '海溝型地震は、海洋プレートと大陸プレートが互いに離れる正断層運動によって引き起こされる。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '海洋プレートが斜めに沈み込むため、震源は海溝から大陸側へ向かうほど深くなる帯状（和達‐ベニオフ帯）に分布する。',
+          optionsAnalysis: ['①【○ 正解】沈み込む海洋プレートの上面や内部で地震が起きるため、大陸側ほど震源が深くなる。', '②【× 誤り】海嶺（発散境界）では浅発地震しか起きない。深発地震は沈み込み帯（収束境界）特有。', '③【× 誤り】火山フロントは海溝から大陸側へ約200km離れた位置（沈み込むプレートの深さ約100km付近）にあり、海溝側には火山がない。', '④【× 誤り】海溝型地震は圧縮による逆断層運動である。'],
+          coreTakeaway: '沈み込み帯の断面イメージ（海溝 → 浅発地震 → 震源深さ約100km直上に火山フロント → さらに大陸側で深発地震）を1枚の図として頭に入れておく。',
+          metaPattern: '「海嶺で深発地震」「海溝直上に火山」「海溝型は正断層」はいずれも境界タイプを取り違えさせる定番の誤文。',
+          calculation: ''
+        }, flagged: false
+      },
+
+      // --- 地学基礎 セット2（4問） ---
+      {
+        id: 'earth_set2_q1', subject: 'earth', unit: '大気・気象',
+        setId: 'set_earth_energy_space', setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '地球の大気上端に入射する太陽放射エネルギーを 100 とすると、そのうち約 30 は雲や大気、地表面によって宇宙空間へ直接反射される（アルベド約30%）。残りの約 70 は大気と地表面に吸収され、最終的には地球放射として宇宙空間へ放出されることで、地球全体の平均気温はほぼ一定に保たれている。',
+        questionText: '地球のエネルギー収支と温室効果について述べた文として、最も適当なものを選べ。',
+        options: [
+          '地表面から放出される赤外線の多くは大気中の水蒸気や二酸化炭素に吸収され、大気から再び地表面へ向けて放射されることで温室効果が生じる。',
+          '太陽放射の約70%が地表面に吸収されるため、地球から宇宙空間へ放出される地球放射の総量は太陽放射の30%とつり合っている。',
+          '大気がないと仮定しても、太陽からの可視光線が直接地表を温めるため、地球の平均表面温度は現在（約15℃）とほとんど変わらない。',
+          '地球のどの緯度においても、年平均の太陽放射の吸収量と地球放射の放出量はちょうど等しくなっている。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '温室効果は、地表面からの赤外放射（長波放射）を大気中の温室効果ガスが吸収し、その一部を大気放射として地表面へ再放射する仕組みである。',
+          optionsAnalysis: ['①【○ 正解】温室効果の正確なメカニズム。水蒸気・CO2・メタンなどが赤外線を吸収する。', '②【× 誤り】吸収された70とつり合うため、宇宙へ放出される地球放射の総量も70である。', '③【× 誤り】大気（温室効果）がないと地球の平均温度は約−18℃（現在より約33℃低い）になる。', '④【× 誤り】低緯度は吸収過剰、高緯度は放出過剰であり、大気と海洋が低緯度から高緯度へ熱を運んで全体をつり合わせている。'],
+          coreTakeaway: '地球の熱収支は「入射100 ＝ 反射30 ＋ 吸収70 → 宇宙への赤外放射70」。低緯度（熱余り）→高緯度（熱不足）への熱輸送が大気・海洋循環の原動力。',
+          metaPattern: '「各緯度で収支がつり合っている（×）」「温室効果なしで15℃（×）」は熱収支分野の最頻出トラップ。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_set2_q2', subject: 'earth', unit: '海洋・気候変動',
+        setId: 'set_earth_energy_space', setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '海洋は巨大な熱の貯蔵庫であり、風によって駆動される表層海流と、海水温と塩分による密度差で駆動される深層循環（熱塩循環）によって、地球規模の熱輸送を担っている。',
+        questionText: '表層海流および深層循環について述べた文として、誤っているものを選べ。',
+        options: [
+          '北太平洋の亜熱帯循環は、貿易風と偏西風の影響を受けて時計回りに流れており、日本付近を北上する黒潮はその一部である。',
+          '深層循環の主な出発点の一つは北大西洋の高緯度（グリーンランド沖）であり、冷却と海氷形成による高塩分化で密度が増した海水が深層へ沈み込む。',
+          '黒潮のような暖流は、低緯度の温かい海水を中・高緯度へ運ぶことで、沿岸地域の気候を温暖にする働きをもつ。',
+          '深層水は沈み込んでからわずか数か月で世界中の海洋を一周するため、気候変動に対して即座に反応する。'
+        ],
+        correctIndex: 3, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '海洋の深層循環は極めてゆっくりとした流れであり、北大西洋で沈み込んだ深層水がインド洋・太平洋を経て世界を一周するには約1000〜2000年もの歳月がかかる。',
+          optionsAnalysis: ['①【○ 正しい】北半球の亜熱帯循環は時計回り（南半球は反時計回り）。黒潮は西岸境界流。', '②【○ 正しい】低温・高塩分＝高密度が深層水形成の条件。', '③【○ 正しい】暖流は熱を高緯度へ輸送する。', '④【× 誤り＝正解】数か月ではなく「約1000〜2000年」スケールである。'],
+          coreTakeaway: '表層循環（風による駆動・北半球亜熱帯は時計回り）と深層循環（低温＆高塩分の密度差・北大西洋高緯度＆南極周辺で沈降・一周約1000〜2000年）を対比して押さえる。',
+          metaPattern: '時間スケールの極端なすり替え（「数か月」「数年」vs「約1000〜2000年」）は海洋分野の定番誤文。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_set2_q3', subject: 'earth', unit: '海洋・気候変動',
+        setId: 'set_earth_energy_space', setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '太平洋赤道域では、平常時は東から西へ吹く貿易風によって温かい表層水が西側（インドネシア付近）へ吹き寄せられ、東側（ペルー沖）では深層から冷たい海水が湧き上がっている。しかし数年に一度、このバランスが大きく崩れる「エルニーニョ現象」が発生する。',
+        questionText: 'エルニーニョ現象が発生しているときの太平洋赤道域の特徴として、最も適当なものを選べ。',
+        options: [
+          '貿易風が平常時より弱まり、ペルー沖の湧昇流が弱くなって東部赤道域の海面水温が平常時より高くなる。',
+          '貿易風が平常時より強まり、ペルー沖の湧昇流が強くなって東部赤道域の海面水温が平常時より低くなる。',
+          '貿易風が平常時より弱まり、インドネシア付近で積乱雲の活動が平常時より非常に活発になる。',
+          '貿易風が平常時より強まり、東部赤道域の海面水温が平常時より高くなる。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: 'エルニーニョ時は「貿易風が弱まる → 暖かい海水が西へ運ばれにくくなり東へ戻る → ペルー沖の冷たい湧昇流が弱まる → 東部（ペルー沖）の海面水温が上昇」という一連の因果で起きる。',
+          optionsAnalysis: ['①【○ 正解】貿易風↓ → 湧昇流↓ → 東部水温↑ の因果がすべて正しい。', '②【× 誤り】これは「ラニーニャ現象」の説明である。', '③【× 誤り】エルニーニョ時は対流活動の中心が東へずれるため、インドネシア付近は雨が少なくなり乾燥・干ばつ傾向になる。', '④【× 誤り】貿易風が強まると湧昇流が強まり東部水温は下がる。'],
+          coreTakeaway: 'エルニーニョ＝「貿易風弱化 → 東部（ペルー沖）水温上昇・多雨、西部（インドネシア）乾燥」、ラニーニャ＝「貿易風強化 → 平常時が極端化」。',
+          metaPattern: 'エルニーニョとラニーニャの完全逆転は超頻出。「エルニーニョ＝東が暖まる（風の力が弱まる）」を1本の軸にして他の要素を芋づる式に導こう。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_set2_q4', subject: 'earth', unit: '宇宙・太陽系',
+        setId: 'set_earth_energy_space', setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '遠方の銀河から届く光のスペクトルを観測すると、吸収線が本来の波長より長い側（赤い側）へずれる「赤方偏移」が観測される。次のグラフは、銀河までの距離と、赤方偏移から求められた銀河の後退速度との関係を模式的に示したものである。',
+        chart: {
+          type: 'line', title: '遠方銀河までの距離と後退速度の関係（模式図）',
+          labels: ['0', '2', '4', '6', '8', '10'],
+          xLabel: '銀河までの距離（億光年）', yLabel: '後退速度（千 km/s）',
+          datasets: [{ label: '銀河の後退速度', data: [0, 4.4, 8.8, 13.2, 17.6, 22.0], borderColor: '#7c3aed', backgroundColor: 'rgba(124, 58, 237, 0.12)', tension: 0, fill: false }]
+        },
+        questionText: 'グラフに示される法則の名称 [ ア ] と、この観測事実から導かれる宇宙の現在の年齢 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：ハッブル‐ルメートルの法則 ／ イ：約138億年',
+          'ア：ハッブル‐ルメートルの法則 ／ イ：約46億年',
+          'ア：ケプラーの法則 ／ イ：約138億年',
+          'ア：ケプラーの法則 ／ イ：約46億年'
+        ],
+        correctIndex: 0, skills: ['graph', 'knowledge'],
+        explanation: {
+          core: '遠方の銀河ほど速い速度で遠ざかっている（後退速度 v ＝ H0 × 距離 d）という比例関係を「ハッブル‐ルメートルの法則」といい、宇宙膨張を逆算した宇宙の年齢は約138億年である。',
+          optionsAnalysis: ['①【○ 正解】法則名・宇宙年齢ともに正しい。', '②【× 誤り】約46億年は「太陽系および地球の誕生」からの年齢。宇宙の年齢（約138億年）との混同を狙う定番トラップ。', '③【× 誤り】ケプラーの法則は惑星の公転運動に関する法則。', '④【× 誤り】法則名・年齢ともに誤り。'],
+          coreTakeaway: '宇宙の年齢＝約138億年、太陽系・地球の誕生＝約46億年。ハッブル‐ルメートルの法則（v = H0 d）のグラフの傾き（H0）の逆数がおおよその宇宙年齢になる。',
+          metaPattern: '46億年（地球）と138億年（宇宙）のすり替えは宇宙分野の鉄板トラップ。単位と対象を必ず確認しよう。',
+          calculation: ''
+        }, flagged: false
+      },
+
+      // --- 地学基礎 セット3（4問：第1弾 大問1） ---
+      {
+        id: 'earth_b1_s1_q1', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_b1_solid', setTitle: '火成岩の性質・地震波の解析とプレート運動',
+        leadText: '火成岩は、岩石の組織（結晶の粒の大きさやそろい方）と化学組成（とくにSiO2の割合）によって分類される。次のデータは、異なる地域で採取された3種類の火成岩A・B・Cの観察結果と主な化学組成（質量%）である。\n\n【火成岩A】組織：斑状組織 ／ SiO2：49.2% ／ FeO+Fe2O3：10.8% ／ MgO：7.4% ／ CaO：10.5%\n【火成岩B】組織：等粒状組織 ／ SiO2：60.5% ／ FeO+Fe2O3：6.2% ／ MgO：2.9% ／ CaO：5.9%\n【火成岩C】組織：等粒状組織 ／ SiO2：72.1% ／ FeO+Fe2O3：2.4% ／ MgO：0.6% ／ CaO：1.7%',
+        questionText: 'データから判断される火成岩A・B・Cの名称の組合せとして最も適当なものを選べ。',
+        options: [
+          'A：玄武岩 ／ B：閃緑岩 ／ C：花こう岩',
+          'A：玄武岩 ／ B：安山岩 ／ C：流紋岩',
+          'A：斑れい岩 ／ B：閃緑岩 ／ C：花こう岩',
+          'A：安山岩 ／ B：斑れい岩 ／ C：流紋岩'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'graph'],
+        explanation: {
+          core: '斑状組織は火山岩、等粒状組織は深成岩である。SiO2の割合（A：約49%＝苦鉄質、B：約61%＝中間質、C：約72%＝ケイ長質）と組織を掛け合わせると、Aは玄武岩、Bは閃緑岩、Cは花こう岩となる。',
+          optionsAnalysis: ['①【○ 正解】A（斑状×苦鉄質＝玄武岩）、B（等粒状×中間質＝閃緑岩）、C（等粒状×ケイ長質＝花こう岩）ですべて一致する。', '②【× 誤り】B・Cは等粒状組織なので深成岩である。安山岩・流紋岩は火山岩。', '③【× 誤り】Aは斑状組織なので火山岩（玄武岩）である。', '④【× 誤り】組織とSiO2量の対応がずれている。'],
+          coreTakeaway: '火成岩6種のマトリクスは「縦軸＝組織（斑状＝火山岩、等粒状＝深成岩）」と「横軸＝SiO2量（約50%苦鉄質・約60%中間質・約70%ケイ長質）」の2軸で整理する。',
+          metaPattern: '化学組成表ではまず「SiO2の数値」と「問題文中の組織名」の2点だけを切り出せば迷わず1発で特定できる。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s1_q2', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_b1_solid', setTitle: '火成岩の性質・地震波の解析とプレート運動',
+        leadText: 'ある火山から採取した火山岩Dのプレパラート（薄片）を偏光顕微鏡で観察したところ、斑晶と石基からなる斑状組織が確認された。この火山岩Dは全体の20質量%が斑晶、残りの80質量%が石基で構成されており、斑晶の平均的なSiO2含有量は50質量%、石基の平均的なSiO2含有量は65質量%であった。',
+        questionText: '火山岩Dの組織のでき方と、火山岩D全体のSiO2含有量の組合せとして最も適当なものを選べ。',
+        options: [
+          '大きな結晶ができた後に、細かい結晶やガラスができた ／ 53質量%',
+          '大きな結晶ができた後に、細かい結晶やガラスができた ／ 62質量%',
+          '細かい結晶やガラスができた後に、一部の結晶が大きく成長した ／ 62質量%',
+          '細かい結晶やガラスができた後に、一部の結晶が大きく成長した ／ 53質量%'
+        ],
+        correctIndex: 1, skills: ['thinking', 'trap'],
+        explanation: {
+          core: '斑状組織は「地下でゆっくり冷えて斑晶（大きな結晶）が成長 → 噴出後に急冷されて石基（細粒結晶やガラス）が固化」の順でできる。全体のSiO2量は加重平均で 50×0.20＋65×0.80＝62質量%となる。',
+          optionsAnalysis: ['①【× 誤り】加重平均の重みを逆（50×0.80＋65×0.20＝53%）にしてしまった計算ミスの罠。', '②【○ 正解】形成順序も加重平均（62質量%）も正しい。', '③【× 誤り】形成順序を逆転させた定番の誤文。', '④【× 誤り】形成順序・加重平均ともに誤り。'],
+          coreTakeaway: '斑状組織は「ゆっくり冷却（斑晶）→ 急速冷却（石基）」の2段階冷却の証拠。混合物の平均組成は質量比に応じた加重平均で求める。',
+          metaPattern: '割合が大きい石基（65%）のほうに近い値になるはず、と直感で検算する癖をつけると逆掛けトラップ（53%）を防げる。',
+          calculation: '1) 斑晶の寄与：50 × 0.20 ＝ 10 質量%\n2) 石基の寄与：65 × 0.80 ＝ 52 質量%\n3) 全体のSiO2含有量：10 ＋ 52 ＝ 62 質量%'
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s1_q3', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_b1_solid', setTitle: '火成岩の性質・地震波の解析とプレート運動',
+        leadText: 'ある浅い地震について、離れた2つの観測点PおよびQで地震波の到着時刻を記録したところ、以下の結果が得られた。ただし、この地域におけるP波およびS波の伝わる速さはそれぞれ一定であるとする。\n\n【観測点P】P波到着：14時20分16秒 ／ S波到着：14時20分20秒\n【観測点Q】P波到着：14時20分19秒 ／ S波到着：14時20分25秒',
+        questionText: 'この記録から求められる、地震が発生した時刻として最も適当なものを選べ。',
+        options: ['14時20分08秒', '14時20分10秒', '14時20分12秒', '14時20分14秒'],
+        correctIndex: 1, skills: ['thinking', 'stability'],
+        explanation: {
+          core: '初期微動継続時間TはPで4秒、Qで6秒なので、震源距離およびP波伝播時間の比は P：Q ＝ 2：3。P波到着時刻の差3秒が比の「1」にあたるため、PのP波伝播時間は6秒となり、発生時刻は14時20分10秒となる。',
+          optionsAnalysis: ['①【× 誤り】計算ミス。', '②【○ 正解】P：16秒−6秒＝10秒、Q：19秒−9秒＝10秒で一致。', '③【× 誤り】P波到着（16秒）から初期微動継続時間（4秒）をそのまま引いてしまう典型的な誤答。', '④【× 誤り】伝播時間の比を誤って処理した値。'],
+          coreTakeaway: 'P波・S波速度が一定なら「震源距離」「P波伝播時間」「S波伝播時間」「初期微動継続時間T」はすべて比例する。2地点のTの比だけで発生時刻を逆算できる。',
+          metaPattern: '速度Vp・Vsが与えられない最新トレンド型。まず各地点の初期微動継続時間Tの比を出すのが最速の突破口。',
+          calculation: '1) 初期微動継続時間：P＝4秒、Q＝6秒 → 比は 2：3\n2) P波到着時刻の差：19−16＝3秒（比の1に相当）\n3) PのP波伝播時間：3×2＝6秒\n4) 発生時刻：14時20分16秒 − 6秒 ＝ 14時20分10秒'
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s1_q4', subject: 'earth', unit: '固体地球・プレート',
+        setId: 'set_earth_b1_solid', setTitle: '火成岩の性質・地震波の解析とプレート運動',
+        leadText: '地球表層は十数枚のプレートに覆われ、プレートどうしの境界やプレート内部では多様な地学現象が生じている。',
+        questionText: '地球の内部構造とプレート運動について述べた文として、最も適当なものを選べ。',
+        options: [
+          'リソスフェアとアセノスフェアは、構成する岩石の化学組成の違いによって区分されている。',
+          '大陸プレートどうしが収束する衝突帯では、大陸地殻の密度がマントルより小さく沈み込みにくいため、大山脈が形成される。',
+          'プレートのすれ違い境界（トランスフォーム断層）では、深発地震と活発な火山活動の両方がみられる。',
+          'ハワイ諸島のようなホットスポットでの火山活動は、海洋プレートの沈み込みに伴うプレート境界の現象として説明される。'
+        ],
+        correctIndex: 1, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '大陸地殻は主に花こう岩質で密度が約2.7 g/cm3と小さく、マントル（約3.3 g/cm3）へ沈み込みにくいため、衝突帯ではヒマラヤ山脈のような大山脈が形成される。',
+          optionsAnalysis: ['①【× 誤り】リソスフェア／アセノスフェアは「かたさ（流動性）」の区分。化学組成の違いは「地殻／マントル／核」。', '②【○ 正解】大陸地殻の低密度さが衝突帯形成の根本原因。', '③【× 誤り】すれ違い境界では浅発地震のみで、深発地震も火山活動もみられない。', '④【× 誤り】ホットスポットはプレート内部の現象（マントル深部からの高温プルーム上昇）。'],
+          coreTakeaway: '地球内部の2つの区分基準（物質 vs 流動性）と、プレート境界3種（発散・収束・すれ違い）の特徴を対比して押さえる。',
+          metaPattern: '「リソスフェア＝物質区分」「すれ違い境界で火山」「ホットスポット＝境界現象」は何度も出る定番トラップ。',
+          calculation: ''
+        }, flagged: false
+      },
+
+      // --- 地学基礎 セット4（4問：第1弾 大問2） ---
+      {
+        id: 'earth_b1_s2_q1', subject: 'earth', unit: '地史・化石・地層',
+        setId: 'set_earth_b1_history', setTitle: '地層の対比・露頭解析と地球生命の歴史',
+        leadText: '離れた2つの露頭Xと露頭Yで地層の重なりと、示準化石a〜fの産出状況を調べた。露頭Xでは下位から順にA層〜E層がすべて整合に重なり、露頭Yでは下位から順にP層・Q層・R層が重なっており、Q層とR層の間には不整合面が認められた。\n\n【露頭X（上から下へ）】\n・E層：a, d, f ／ D層：b, d, f ／ C層：b, c, f ／ B層：b, e, f ／ A層：b, e\n【露頭Y（上から下へ）】\n・R層：a, d, f ――（不整合面）―― Q層：b, c, f ／ P層：b, e, f',
+        questionText: '示準化石の産出状況から、露頭XのB層と同時代に堆積したとみなせる露頭Yの地層 [ ア ] と、露頭XのA層以外に露頭Yには認められない露頭Xの地層 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: ['ア：P層 ／ イ：C層', 'ア：P層 ／ イ：D層', 'ア：Q層 ／ イ：C層', 'ア：Q層 ／ イ：D層'],
+        correctIndex: 1, skills: ['thinking', 'graph'],
+        explanation: {
+          core: '露頭XのB層（b, e, f）と同じ化石の組合せをもつのは露頭YのP層（b, e, f）。Q層＝C層、R層＝E層に対比されるため、不整合面で欠如しているのはD層である。',
+          optionsAnalysis: ['①【× 誤り】C層は露頭YのQ層として存在する。', '②【○ 正解】B＝P、C＝Q、E＝Rと対比でき、欠如はAとD。', '③【× 誤り】B層とQ層では産出化石が一致しない。', '④【× 誤り】B層の対比先が誤り。'],
+          coreTakeaway: '示準化石による対比は複数種の共存組合せを照合するのが原則。不整合面ではその間の地層が欠如する。',
+          metaPattern: '余白にXのA〜EとYのP〜Rを横並びにして、化石セットが一致する層どうしを線で結ぶだけで100%解ける。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s2_q2', subject: 'earth', unit: '地史・化石・地層',
+        setId: 'set_earth_b1_history', setTitle: '地層の対比・露頭解析と地球生命の歴史',
+        leadText: 'ある地域の露頭を調査したところ、以下の地質構造が観察された。\n1. 下部には古生代後期の植物化石を含む泥岩層Mがあり、東西方向からの圧縮で大きく褶曲している。\n2. 泥岩層Mには花こう岩体Gが貫入しており、接する泥岩はホルンフェルスに変成している（Gに褶曲はない）。\n3. 泥岩層Mと花こう岩体Gの上部は不整合面で削られ、直上に砂岩層Sが水平に堆積している。\n4. 砂岩層Sの基底部には、花こう岩体Gの礫やアンモナイト化石を含む礫がある。\n5. 断層Fは、泥岩層M・不整合面・砂岩層Sのすべてを貫いて上下にずらしている。',
+        questionText: '泥岩層Mが堆積してから、砂岩層Sの堆積が始まるまでの間に起こったできごととして誤っているものを選べ。',
+        options: [
+          '泥岩層Mが水平方向の圧縮力を受けて褶曲した。',
+          '花こう岩体Gのマグマが泥岩層Mに貫入し、周囲の泥岩に接触変成作用を与えた。',
+          '地域全体が隆起して侵食を受け、不整合面が形成された。',
+          '断層Fが活動して地層が上下にずれた。'
+        ],
+        correctIndex: 3, skills: ['thinking', 'trap'],
+        explanation: {
+          core: '断層Fは不整合面と上部の砂岩層Sまでも貫いてずらしているため、断層Fの活動は「砂岩層Sが堆積したあと」のできごとである。',
+          optionsAnalysis: ['①【○ 正しい出来事】M堆積後・G貫入前の出来事。', '②【○ 正しい出来事】Mより新しく、不整合で削られSに礫として入るのでSより古い。', '③【○ 正しい出来事】MとGを削る不整合面形成はS堆積前。', '④【× 誤り＝正解】切るものは切られるものより新しい。断層FはS層堆積後。'],
+          coreTakeaway: '形成順序の3原則：①下ほど古い、②貫入・断層・不整合は切っている地層より新しい、③基底礫岩の礫は下の岩石より古い。',
+          metaPattern: '設問を読む前に全イベントを古い順に1列に並べてしまえば、どの2点の「間」を聞かれても即答できる。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s2_q3', subject: 'earth', unit: '地史・化石・地層',
+        setId: 'set_earth_b1_history', setTitle: '地層の対比・露頭解析と地球生命の歴史',
+        leadText: '互いに離れた地点1と地点2で柱状図を作成し、同一の火山噴火に由来する2枚の凝灰岩層X（下位）とY（上位）を鍵層として対比した。凝灰岩層XとYに挟まれた地層は、地点1では厚さ10 mの泥岩層、地点2では厚さ25 mの砂岩層であった（堆積の中断はないものとする）。',
+        questionText: '次の文a・bの正誤の組合せとして最も適当なものを選べ。\n\na：XとYに挟まれた期間において、地点2の砂岩層が10 m堆積するのに要した時間は、地点1の泥岩層が10 m堆積するのに要した時間より短い。\nb：両地点の地層が同じ鍵層で対比できることから、XとYの間の時期において、地点1と地点2の堆積環境は同じであったと推定できる。',
+        options: ['a：正 ／ b：正', 'a：正 ／ b：誤', 'a：誤 ／ b：正', 'a：誤 ／ b：誤'],
+        correctIndex: 1, skills: ['thinking', 'trap'],
+        explanation: {
+          core: '同じ時間Tで地点1は10 m、地点2は25 m堆積したため、地点2の方が堆積速度が速く10 mあたりの所要時間は短い（a正）。一方、鍵層対比でわかるのは同時代であることだけであり、泥岩と砂岩で堆積環境は異なる（b誤）。',
+          optionsAnalysis: ['①【× 誤り】bは「同時代＝同堆積環境」という論理飛躍。', '②【○ 正解】aは正、bは誤。', '③【× 誤り】aの速さと時間を逆転させている。', '④【× 誤り】aは正しい。'],
+          coreTakeaway: '鍵層が示すのは「同時面（同じ時代）」のみ。同じ時間枠で厚い地層ほど堆積速度が速い（単位厚さあたりの時間は短い）。',
+          metaPattern: '「厚さが大きい→時間が長い」という反比例の罠と、「同時代→同堆積環境」の論理飛躍の罠はセットで頻出。',
+          calculation: '経過時間Tとすると、10 m堆積する時間は地点1＝T、地点2＝(10/25)T＝0.4T ＜ T。'
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s2_q4', subject: 'earth', unit: '地史・化石・地層',
+        setId: 'set_earth_b1_history', setTitle: '地層の対比・露頭解析と地球生命の歴史',
+        leadText: '約46億年前に誕生した地球では、大気組成の変化と生物の進化・絶滅が密接に関係しながら歴史を刻んできた。',
+        questionText: '地球の大気進化と生物の歴史について述べた文として、最も適当なものを選べ。',
+        options: [
+          '地球の原始大気の主成分であった二酸化炭素は、先カンブリア時代前半に原始海洋が形成されて海水に溶け込んだことなどで大きく減少した。',
+          '古生代シルル紀にシダ植物の大森林が形成されたことで初めてオゾン層が作られ、最初の陸上植物クックソニアが出現した。',
+          '先カンブリア時代の縞状鉄鉱層は、海中のシアノバクテリアが光合成によって放出した二酸化炭素と鉄イオンが結合して沈殿したものである。',
+          '白亜紀末の大量絶滅では、赤道付近で形成されたドロップストーン（氷成堆積物）が巨大隕石の衝突を示す直接的な証拠とされている。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '原始大気の主成分（水蒸気・CO2）のうち、CO2は原始海洋への溶解と石灰岩としての固定によって大気中から大きく減少した。',
+          optionsAnalysis: ['①【○ 正解】原始海洋への溶解がCO2減少の最初の大きな要因。', '②【× 誤り】因果と時代が逆。オゾン層形成が先で、その後シルル紀にクックソニアが上陸。シダ植物大森林は石炭紀。', '③【× 誤り】縞状鉄鉱層は光合成で放出された「酸素」と鉄イオンの結合。', '④【× 誤り】ドロップストーンは全球凍結の証拠。白亜紀末の隕石衝突の証拠はイリジウム濃集層。'],
+          coreTakeaway: '地球史のストーリー：原始海洋へCO2溶解 → シアノバクテリア・縞状鉄鉱層 → オゾン層形成 → シルル紀クックソニア上陸 → 石炭紀シダ大森林。',
+          metaPattern: '「別の時代の証拠を混ぜる」「因果の前後をひっくり返す」のが地史誤文の2大パターン。',
+          calculation: ''
+        }, flagged: false
+      },
+
+      // --- 地学基礎 セット5（4問：第1弾 大問3） ---
+      {
+        id: 'earth_b1_s3_q1', subject: 'earth', unit: '大気・気象',
+        setId: 'set_earth_b1_atmo_ocean', setTitle: '大気と海洋による水・熱の循環と災害',
+        leadText: '地球上の各地点では、年平均の降水量Pと蒸発量Eは等しくなく、大気による水蒸気の輸送によって各緯度の大気中の水収支がつり合っている。次のグラフは、年平均の降水量と蒸発量の差（P−E）の緯度分布を模式的に示したものである。',
+        chart: {
+          type: 'line', title: '年平均の「降水量P − 蒸発量E」の緯度分布（模式図）',
+          labels: ['60°S', '45°S', '30°S', '15°S', '赤道(0°)', '15°N', '30°N', '45°N', '60°N'],
+          xLabel: '緯度', yLabel: 'P − E (mm/年)',
+          datasets: [{ label: '降水量P − 蒸発量E', data: [200, 350, -450, -200, 800, -200, -450, 350, 200], borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.12)', tension: 0.3, fill: true }]
+        },
+        questionText: 'グラフから読み取れる大気中の水収支のつり合いをもとにすると、北半球における大気中の水蒸気輸送の向きは、緯度15°N付近では [ ア ]、緯度45°N付近では [ イ ] であると考えられる。[ ア ]・[ イ ] に入れる語の組合せとして最も適当なものを選べ。',
+        options: ['ア：南向き ／ イ：北向き', 'ア：北向き ／ イ：北向き', 'ア：南向き ／ イ：南向き', 'ア：北向き ／ イ：南向き'],
+        correctIndex: 0, skills: ['graph', 'thinking'],
+        explanation: {
+          core: 'P−Eが負（蒸発過剰）の30°N付近から、P−Eが正（降水過剰）の赤道（0°）へ南向き、高緯度（45°N〜60°N）へ北向きに水蒸気が運ばれる。',
+          optionsAnalysis: ['①【○ 正解】30°Nを起点に南の赤道へ南向き、北の高緯度へ北向き。', '②【× 誤り】赤道は降水過剰なので外部から流入が必要。', '③【× 誤り】45°N付近は北向き。', '④【× 誤り】P−Eの符号の意味を逆に取り違えている。'],
+          coreTakeaway: '水収支グラフ（P−E）では「マイナス（谷：蒸発過剰の亜熱帯30°）からプラス（山：降水過剰の赤道・中緯度）へ」輸送矢印が向かう。',
+          metaPattern: 'グラフの谷から山へ矢印を引くだけで100%確実に解ける。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s3_q2', subject: 'earth', unit: '大気・気象',
+        setId: 'set_earth_b1_atmo_ocean', setTitle: '大気と海洋による水・熱の循環と災害',
+        leadText: '高校生のソラさんは、地球のエネルギー収支と雲のはたらきについてS先生に質問した。\n\nソラさん「雲が増えると温暖化は抑えられるのでしょうか？」\nS先生「雲には2つの反対の働きがあります。雲が増えて太陽放射の反射（アルベド）が増加すると、地表気温の上昇は [ ア ] されます。一方で、雲が地表に向かって出す赤外放射が増加すると、地表気温の上昇は [ イ ] されます。」\nソラさん「夜間に雲が少ない晴れた日に放射冷却で冷え込むのも、地表から宇宙空間へ [ ウ ] が逃げやすくなるからですね。」',
+        questionText: '会話文中の [ ア ]〜[ ウ ] に入れる語の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：抑制 ／ イ：促進 ／ ウ：赤外線',
+          'ア：促進 ／ イ：抑制 ／ ウ：赤外線',
+          'ア：抑制 ／ イ：促進 ／ ウ：紫外線',
+          'ア：促進 ／ イ：抑制 ／ ウ：可視光線'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: '雲による太陽光反射の増加は温暖化を「抑制」し、下向き赤外放射の増加は温暖化を「促進」する。地表からの熱放射は「赤外線」である。',
+          optionsAnalysis: ['①【○ 正解】日傘効果（抑制）、温室効果（促進）、地球放射＝赤外線ですべて正しい。', '②【× 誤り】抑制と促進が逆。', '③【× 誤り】地表の放射は赤外線であり紫外線ではない。', '④【× 誤り】可視光線は太陽放射の中心波長。'],
+          coreTakeaway: '高温の太陽＝可視光線中心、低温の地球・雲＝赤外線中心。雲は「日傘（冷却）」と「毛布（保温）」の二面性をもつ。',
+          metaPattern: '「放射する物体が太陽か、地球・雲か」を先に確認すれば電磁波の種類は絶対に外さない。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s3_q3', subject: 'earth', unit: '海洋・気候変動',
+        setId: 'set_earth_b1_atmo_ocean', setTitle: '大気と海洋による水・熱の循環と災害',
+        leadText: '南側に海、北側に陸が広がる本州南岸の海岸線を、1つの台風が真南から真北へ向かって通過した。海岸沿いには西から東へ順に、観測所A・観測所B・観測所Cが並んでおり、台風の中心は15時に観測所Bのすぐ近くを通過した。\n観測所Bの海面気圧は、12時には996 hPaであったが、15時には964 hPaまで低下した（気圧が1 hPa低下すると海面が1 cm上昇すると仮定する）。',
+        questionText: '12時から15時にかけて観測所Bで気圧低下（吸い上げ効果）のみによって上昇した海面の高さ [ ア ] cmと、強風による吹き寄せ効果で最も大きい海面上昇が起こりやすい観測所 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: ['ア：32 ／ イ：観測所A', 'ア：32 ／ イ：観測所C', 'ア：64 ／ イ：観測所A', 'ア：64 ／ イ：観測所C'],
+        correctIndex: 1, skills: ['thinking', 'trap'],
+        explanation: {
+          core: '気圧は32 hPa低下したため吸い上げ効果は32 cm。北半球の台風は反時計回りのため、北上する台風の東側（進行方向右側＝危険半円）の観測所Cで海から陸への強い南風が吹き、吹き寄せ効果が最大となる。',
+          optionsAnalysis: ['①【× 誤り】観測所Aは西側にあたり、陸から海への北寄りの風になる。', '②【○ 正解】気圧差32 hPa→32 cm上昇、東側の観測所Cが危険半円。', '③【× 誤り】気圧差・観測所ともに誤り。', '④【× 誤り】1 hPa＝1 cmの換算ミス。'],
+          coreTakeaway: '北半球の台風は反時計回り。進路の右側（北上なら東側）が危険半円で強い南風が吹き、高潮の吹き寄せ効果が最大になる。',
+          metaPattern: '余白に反時計回りの丸を描いて左側（北風）と右側（南風）を書き込めば逆転トラップを100%回避できる。',
+          calculation: '吸い上げ効果 ＝ (996 − 964) hPa × 1 cm/hPa ＝ 32 cm'
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s3_q4', subject: 'earth', unit: '海洋・気候変動',
+        setId: 'set_earth_b1_atmo_ocean', setTitle: '大気と海洋による水・熱の循環と災害',
+        leadText: '津波の伝わる速さは海の水深によって決まり、水深が深いほど速く、浅いほど遅くなる。次のグラフは、水深と津波が距離60 kmおよび120 kmを伝わるのに要する時間（分）との関係を示したものである。\nいま、沖合の地点Xで発生した津波が、まず水深4000 mの海域を120 km進んで地点Bに達し、その後、水深400 mの海域を60 km進んで沿岸の地点Aに到達するケースを考える。',
+        chart: {
+          type: 'line', title: '水深と津波の伝播所要時間（距離60 km・120 km）',
+          labels: ['400', '800', '1200', '1600', '2000', '2400', '2800', '3200', '3600', '4000'],
+          xLabel: '水深 (m)', yLabel: '所要時間 (分)',
+          datasets: [
+            { label: '距離 120 km', data: [31.6, 22.4, 18.3, 15.8, 14.1, 12.9, 12.0, 11.2, 10.5, 10.0], borderColor: '#dc2626', backgroundColor: 'rgba(220, 38, 38, 0.1)', tension: 0.25, fill: false },
+            { label: '距離 60 km', data: [15.8, 11.2, 9.1, 7.9, 7.1, 6.5, 6.0, 5.6, 5.3, 5.0], borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.1)', tension: 0.25, fill: false }
+          ]
+        },
+        questionText: 'グラフをもとに、津波がXからBに到達するまでの所要時間 [ ア ] と、BからAに到達するまでの所要時間 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: ['ア：約5分 ／ イ：約16分', 'ア：約10分 ／ イ：約16分', 'ア：約10分 ／ イ：約32分', 'ア：約5分 ／ イ：約32分'],
+        correctIndex: 1, skills: ['graph', 'stability'],
+        explanation: {
+          core: 'X→B間（水深4000 m・120 km）は赤線の4000 mを読んで約10分。B→A間（水深400 m・60 km）は青線の400 mを読んで約16分となる。',
+          optionsAnalysis: ['①【× 誤り】X→B間で60 kmの曲線を読んでいる。', '②【○ 正解】120 km×4000 m＝10.0分、60 km×400 m＝15.8分（約16分）。', '③【× 誤り】B→A間で120 kmの曲線を読んでいる。', '④【× 誤り】2つの曲線の読み取りを両方取り違えている。'],
+          coreTakeaway: '津波速度 v ＝ √(gh)（≒√10h m/s）。浅い海域では急減速するため距離が短くても時間がかかり、波高が急上昇する。',
+          metaPattern: '複数曲線グラフでは「X→B＝4000m・120km（赤）」「B→A＝400m・60km（青）」とメモしてから指を当てよう。',
+          calculation: 'X→B：v＝√40000＝200 m/s → 120000÷200＝600秒＝10分\nB→A：v＝√4000≒63.2 m/s → 60000÷63.2≒949秒≒15.8分'
+        }, flagged: false
+      },
+
+      // --- 地学基礎 セット6（3問：第1弾 大問4） ---
+      {
+        id: 'earth_b1_s4_q1', subject: 'earth', unit: '宇宙・太陽系',
+        setId: 'set_earth_b1_space', setTitle: '太陽の観測・惑星の比較と宇宙の進化',
+        leadText: '高校生のHさんは、太陽の赤道付近に現れたある黒点の位置（太陽面上の経度）を毎日正午に記録した（中央子午線を0°とし、東側を東経、西側を西経とする）。\n\n・7月1日：東経 30°\n・7月4日：西経 10°\n・7月6日：西経 37°',
+        questionText: '黒点が周囲の光球よりも暗く見える理由 [ ア ] と、観測データから求められる地球から見た太陽の自転周期 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：強い磁場によって対流が妨げられ、周囲より温度が低いため ／ イ：約14日',
+          'ア：強い磁場によって対流が妨げられ、周囲より温度が低いため ／ イ：約27日',
+          'ア：磁場が弱く高温のガスが周囲へ流出し、密度が低いため ／ イ：約14日',
+          'ア：磁場が弱く高温のガスが周囲へ流出し、密度が低いため ／ イ：約27日'
+        ],
+        correctIndex: 1, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: '黒点は強い磁場で対流が妨げられ周囲（約6000 K）より低温（約4000 K）のため暗く見える。3日間で東経30°→西経10°へ40°移動しており、1周360°は 3×(360÷40)＝27日。',
+          optionsAnalysis: ['①【× 誤り】半周（180°）で割ってしまった定番の罠。', '②【○ 正解】成因・自転周期（約27日）ともに正しい。', '③【× 誤り】磁場は強い。周期も誤り。', '④【× 誤り】黒点の成因が誤り。'],
+          coreTakeaway: '太陽黒点は「強磁場→対流抑制→低温（約4000 K）」。自転周期（赤道約27日）と黒点増減周期（約11年）を混同しないこと。',
+          metaPattern: '東経から西経をまたぐ合計角度（足し算）と、1周＝360°の確認が鉄則。',
+          calculation: '1) 3日間の移動角：30° ＋ 10° ＝ 40°\n2) 1周（360°）の日数：3 × (360 ÷ 40) ＝ 27日'
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s4_q2', subject: 'earth', unit: '宇宙・太陽系',
+        setId: 'set_earth_b1_space', setTitle: '太陽の観測・惑星の比較と宇宙の進化',
+        leadText: '地球・木星・天王星について、地球の値を1.0としたときの3つの物理量X・Y・Zを比較した。物理量Xを下の棒グラフに、Y・Zを以下に示す。X・Y・Zはそれぞれ「半径」「平均密度」「公転周期」のいずれかである。\n\n【物理量Y（地球＝1.0）】地球：1.00 ／ 木星：0.24 ／ 天王星：0.23\n【物理量Z（地球＝1.0）】地球：1.00 ／ 木星：11.9 ／ 天王星：84.0',
+        chart: {
+          type: 'bar', title: '地球・木星・天王星の物理量Xの比較（地球＝1.0）',
+          labels: ['地球 (1.0 AU)', '木星 (5.2 AU)', '天王星 (19.2 AU)'],
+          xLabel: '惑星（太陽からの距離）', yLabel: '物理量X（地球＝1.0）',
+          datasets: [{ label: '物理量X', data: [1.0, 11.2, 4.0], borderColor: '#7c3aed', backgroundColor: 'rgba(124, 58, 237, 0.7)' }]
+        },
+        questionText: '物理量X・Y・Zの組合せとして最も適当なものを選べ。',
+        options: [
+          'X：半径 ／ Y：平均密度 ／ Z：公転周期',
+          'X：半径 ／ Y：公転周期 ／ Z：平均密度',
+          'X：公転周期 ／ Y：平均密度 ／ Z：半径',
+          'X：平均密度 ／ Y：半径 ／ Z：公転周期'
+        ],
+        correctIndex: 0, skills: ['graph', 'knowledge'],
+        explanation: {
+          core: '木星が最大（約11倍）となるXは「半径」、岩石主体の地球が最大のYは「平均密度」、太陽から遠いほど長いZは「公転周期」。',
+          optionsAnalysis: ['①【○ 正解】すべて一致する。', '②【× 誤り】YとZが逆。', '③【× 誤り】天王星の公転周期が木星より短くなることはない。', '④【× 誤り】ガス惑星の木星の平均密度が地球の11倍になることはない。'],
+          coreTakeaway: '地球型（小型・高密度）、木星型（超大型・低密度）、天王星型（中型・低密度）の大小関係と、公転周期の単調増加を押さえる。',
+          metaPattern: '「誰が1番大きいか（半径は木星、密度は地球、公転周期は一番遠い惑星）」の序列だけで100%判別できる。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'earth_b1_s4_q3', subject: 'earth', unit: '宇宙・太陽系',
+        setId: 'set_earth_b1_space', setTitle: '太陽の観測・惑星の比較と宇宙の進化',
+        leadText: '宇宙の誕生から現在に至る進化や、太陽・地球・月の関係は、現在と異なる条件を仮定した思考実験を行うことで、そのしくみをより深く理解できる。',
+        questionText: '宇宙の進化および太陽・地球・月の関係について述べた次の文のうち、誤っているものを選べ。',
+        options: [
+          '宇宙誕生から約38万年後に、水素やヘリウムの原子核と電子が結合して自由な電子が減少したことで、光が直進できる「宇宙の晴れ上がり」が起きた。',
+          '太陽の明るさが現在より暗かった約30億年前は、惑星表面で水が液体として安定に存在できるハビタブルゾーンは現在より太陽に近い位置にあった。',
+          'もしも月と地球の平均距離が現在の2倍に遠ざかると、地球から見た月の見かけの大きさが太陽より小さくなるため、地球上で皆既日食は起きなくなる。',
+          'もしも地球の自転の向きが現在と変わらず公転の向きだけが現在の逆になると、地球上で太陽は西から昇って東に沈むようになる。'
+        ],
+        correctIndex: 3, skills: ['thinking', 'trap'],
+        explanation: {
+          core: '太陽が東から昇り西に沈む日周運動の主因は「地球の自転（西から東）」である。自転の向きが変わらなければ、公転が逆になっても太陽は東から昇る。',
+          optionsAnalysis: ['①【○ 正しい】宇宙の晴れ上がり（約38万年後）の本質。', '②【○ 正しい】恒星が暗いほどハビタブルゾーンは内側へ寄る。', '③【○ 正しい】月が2倍遠ざかれば見かけの大きさが半分になり金環日食のみになる。', '④【× 誤り＝正解】日の出の方角を決めるのは公転ではなく自転。'],
+          coreTakeaway: '日周運動＝自転、年周運動・季節＝公転と地軸の傾き、皆既日食＝太陽と月の見かけの大きさの一致。',
+          metaPattern: '「もし〜だったら（反実仮想）」では、その現象を決めている主因（自転か公転か等）に立ち返れば確実に見抜ける。',
+          calculation: ''
+        }, flagged: false
+      },
+
+      // --- 他8科目 サンプル各1問 ---
+      {
+        id: 'chem_sample_q1', subject: 'chemistry', unit: '酸と塩基・中和',
+        setId: 'set_chem_sample', setTitle: '中和滴定と指示薬の選択',
+        leadText: '濃度がわからない酢酸（CH3COOH）水溶液 10.0 mL をコニカルビーカーにとり、0.100 mol/L の水酸化ナトリウム（NaOH）水溶液で中和滴定を行ったところ、12.0 mL 滴下したところで中和点に達した。',
+        questionText: 'この滴定に用いる指示薬 [ ア ] と、酢酸水溶液のモル濃度 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: ['ア：フェノールフタレイン ／ イ：0.120 mol/L', 'ア：フェノールフタレイン ／ イ：0.083 mol/L', 'ア：メチルオレンジ ／ イ：0.120 mol/L', 'ア：メチルオレンジ ／ イ：0.083 mol/L'],
+        correctIndex: 0, skills: ['knowledge', 'stability'],
+        explanation: {
+          core: '弱酸（酢酸）と強塩基（NaOH）の中和点は塩基性側（pH約8〜9）になるためフェノールフタレインを用いる。ともに1価なので 1×c×10.0＝1×0.100×12.0 より c＝0.120 mol/L。',
+          optionsAnalysis: ['①【○ 正解】指示薬・濃度ともに正しい。', '②【× 誤り】体積の比を逆にした計算ミス。', '③【× 誤り】メチルオレンジは酸性側（pH 3.1〜4.4）で変色するため不適。', '④【× 誤り】指示薬・濃度ともに誤り。'],
+          coreTakeaway: '弱酸×強塩基→中和点は塩基性（フェノールフタレイン）、強酸×弱塩基→中和点は酸性（メチルオレンジ）。',
+          metaPattern: '中和公式 acV = bc\'V\' は価数の掛け忘れと体積の対応ミスに注意。',
+          calculation: '1 × c × (10.0/1000) ＝ 1 × 0.100 × (12.0/1000) → c ＝ 0.120 mol/L'
+        }, flagged: false
+      },
+      {
+        id: 'bio_sample_q1', subject: 'biology', unit: '免疫・生体防御',
+        setId: 'set_bio_sample', setTitle: '適応免疫と予防接種のしくみ',
+        leadText: 'ある動物に抗原Xを初回注射し（1回目）、その30日後に再び抗原Xと初めてとなる抗原Yを同時に注射した（2回目）。血液中の抗X抗体と抗Y抗体の濃度変化を測定した。',
+        questionText: '2回目の注射後における抗X抗体と抗Y抗体の産生応答の違いについて述べた文として、最も適当なものを選べ。',
+        options: [
+          '抗X抗体は記憶細胞の働きにより、抗Y抗体よりも短時間で大量に産生される。',
+          '抗Y抗体は1回目の抗原Xに対する記憶細胞が反応するため、抗X抗体と同じ速度で大量に産生される。',
+          '抗X抗体は1回目で消費され尽くしているため、2回目は抗Y抗体よりも産生量が少なくなる。',
+          '抗X抗体・抗Y抗体ともに自然免疫の食作用のみによって産生されるため、応答速度に差はない。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: '抗原Xに対しては記憶細胞が形成されているため、2回目（二次応答）は短時間で大量の抗X抗体が産生される。一方、初回の抗原Yは一次応答となる。',
+          optionsAnalysis: ['①【○ 正解】免疫記憶と抗原特異性を正確に述べている。', '②【× 誤り】免疫記憶は抗原特異的であり、別の抗原Yには働かない。', '③【× 誤り】二次応答の方が圧倒的に多く速い。', '④【× 誤り】抗体産生は適応免疫（体液性免疫）のB細胞（形質細胞）による。'],
+          coreTakeaway: '二次応答は「速い・多い・持続する」かつ「抗原特異的（同じ抗原にのみ有効）」。',
+          metaPattern: '2種類の抗原を同時投与して特異性を問うのは生物基礎の超定番パターン。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'phys_sample_q1', subject: 'physics', unit: '運動と力',
+        setId: 'set_phys_sample', setTitle: 'v-tグラフと等加速度直線運動',
+        leadText: '一直線上を運動する物体が、時刻 t = 0 s に初速度 4.0 m/s で出発し、一定の加速度で加速して t = 5.0 s に速度が 14.0 m/s になった。',
+        questionText: 'この物体の加速度の大きさ [ ア ] と、t = 0 s から 5.0 s までの移動距離 [ イ ] の組合せとして最も適当なものを選べ。',
+        options: ['ア：2.0 m/s² ／ イ：45 m', 'ア：2.0 m/s² ／ イ：25 m', 'ア：2.8 m/s² ／ イ：45 m', 'ア：2.8 m/s² ／ イ：70 m'],
+        correctIndex: 0, skills: ['graph', 'stability'],
+        explanation: {
+          core: '加速度 a = (14.0 - 4.0) / 5.0 = 2.0 m/s²。移動距離はv-tグラフの台形の面積で (4.0 + 14.0) × 5.0 ÷ 2 = 45 m。',
+          optionsAnalysis: ['①【○ 正解】加速度・移動距離ともに正しい。', '②【× 誤り】三角形の面積（初速度0と誤認）で計算したミス。', '③【× 誤り】14.0 ÷ 5.0 = 2.8 と初速度を引き忘れたミス。', '④【× 誤り】両方とも誤り。'],
+          coreTakeaway: 'v-tグラフの「傾き＝加速度」「面積＝変位（移動距離）」。台形の面積公式を使うと計算が速くミスも減る。',
+          metaPattern: '初速度 v0 があるのに v/t や (1/2)at² だけで計算してしまうミスを狙った選択肢に注意。',
+          calculation: 'a = (14.0 - 4.0) / 5.0 = 2.0 m/s²\nx = (4.0 + 14.0) × 5.0 / 2 = 45 m'
+        }, flagged: false
+      },
+      {
+        id: 'geo_sample_q1', subject: 'geography', unit: '地図・GIS・自然環境',
+        setId: 'set_geo_sample', setTitle: '気候区分と農業の結びつき',
+        leadText: 'ヨーロッパ南部やアメリカ合衆国カリフォルニア州沿岸など、中緯度の大陸西岸には、夏に高温・乾燥し、冬に温暖でまとまった降水がみられる特徴的な気候が分布する。',
+        questionText: 'この気候区分の名称と、その地域で伝統的に営まれる代表的な農業形態の組合せとして最も適当なものを選べ。',
+        options: [
+          '地中海性気候（Cs） ／ オリーブやブドウなどの耐乾性樹木農業',
+          '西岸海洋性気候（Cfb） ／ 穀物栽培と家畜飼育の混合農業',
+          '温暖冬季小雨気候（Cw） ／ 夏の雨季を利用した稲作中心の農業',
+          'ステップ気候（BS） ／ 企業的な大規模小麦栽培と放牧'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: '夏乾冬雨（夏に亜熱帯高圧帯、冬に偏西風）は地中海性気候（Cs）の特徴であり、夏の乾燥に耐えるオリーブ・ブドウ・コルクガシなどの樹木農業が発達する。',
+          optionsAnalysis: ['①【○ 正解】気候成因と農業形態が完全に一致。', '②【× 誤り】Cfbは年間を通じて均等に降水がある。', '③【× 誤り】Cwは夏多雨・冬乾燥で季節が逆。', '④【× 誤り】BSは乾燥帯であり冬のまとまった降水はない。'],
+          coreTakeaway: 'Cs（地中海性気候）＝夏に亜熱帯高圧帯で乾燥・冬に偏西風で雨 → 夏の樹木農業＋冬の小麦。',
+          metaPattern: '南半球（パース・ケープタウン等）では1〜2月が夏乾になるひっかけにも注意しよう。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'wh_sample_q1', subject: 'world_history', unit: '近代・市民革命と帝国主義',
+        setId: 'set_wh_sample', setTitle: '大西洋革命と立憲主義の展開',
+        leadText: '18世紀後半、北米植民地での独立運動はヨーロッパの啓蒙思想の影響を受け、その後のフランス革命やラテンアメリカ独立運動へと波及した。',
+        questionText: 'アメリカ独立革命および合衆国憲法について述べた文として、最も適当なものを選べ。',
+        options: [
+          '1776年の独立宣言はジェファソンらが起草し、ロックの社会契約説に基づく革命権を明記した。',
+          '1783年のパリ条約で、イギリスは合衆国の独立を承認し、同時にフランスからルイジアナを割譲した。',
+          '1787年の合衆国憲法は中央政府の権限を弱めるため連邦制を廃止し、各州の完全な独立を定めた。',
+          '独立戦争においてフランスはイギリスとの同盟を重視し、植民地側への支援を一貫して拒否した。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '1776年のアメリカ独立宣言はジェファソンらが起草し、ロックの自然権・革命権（抵抗権）思想を明文化した。',
+          optionsAnalysis: ['①【○ 正解】起草者・背景思想ともに正確。', '②【× 誤り】ルイジアナ買収は1803年（ナポレオン期）。時期ズレの罠。', '③【× 誤り】合衆国憲法は中央政府の権限を強めた「連邦制」と「三権分立」を採用。', '④【× 誤り】フランスは植民地側を支援し、財政難がフランス革命の一因となった。'],
+          coreTakeaway: '独立宣言(1776)→パリ条約(1783)→合衆国憲法(1787・連邦制)→ルイジアナ買収(1803)の時系列を押さえる。',
+          metaPattern: '「20〜30年の時期ズレ」と「制度目的の逆転（強化↔弱体化）」は世界史正誤の定番トラップ。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'jh_sample_q1', subject: 'japanese_history', unit: '近世',
+        setId: 'set_jh_sample', setTitle: '江戸時代の三大改革と社会経済',
+        leadText: '江戸時代の中期から後期にかけて、幕府財政の悪化や農村の荒廃に対応するため、享保・寛政・天保の三大改革が実施された。',
+        questionText: '徳川吉宗が行った享保の改革における政策として、最も適当なものを選べ。',
+        options: [
+          '大名に1万石につき100石の米を献上させる代わりに、参勤交代の江戸在府期間を半年に短縮する上米の制を実施した。',
+          '旗本・御家人の救済のため、札差に対する古い借金を帳消しにする棄捐令を発布した。',
+          '物価引き下げを目的として、独占的な商取引を行っていた株仲間を全面的に解散させた。',
+          '江戸に集まった農民を出身地へ帰すため、人足寄場を設置して強制的に送還した。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '上米の制（1722年）は8代将軍・徳川吉宗による享保の改革の代表的財政政策である。',
+          optionsAnalysis: ['①【○ 正解】享保の改革の政策として正確。', '②【× 誤り】棄捐令は松平定信（寛政の改革）。', '③【× 誤り】株仲間解散令は水野忠邦（天保の改革）。', '④【× 誤り】人足寄場は寛政の改革（無宿人の更生施設）。農民帰村は旧里帰農令（寛政）や人返しの法（天保）。'],
+          coreTakeaway: '三大改革の切り分け：享保（吉宗：上米の制・公事方御定書・目安箱）、寛政（松平定信：棄捐令・囲米・人足寄場）、天保（水野忠邦：株仲間解散・上知令・人返しの法）。',
+          metaPattern: '三大改革の政策を混ぜて問うのは日本史の超頻出パターン。主導者とキーワードを1対1で結びつけよう。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'pe_sample_q1', subject: 'politics_econ', unit: '市場経済・金融・財政',
+        setId: 'set_pe_sample', setTitle: '日本銀行の金融政策と景気調整',
+        leadText: '中央銀行である日本銀行は、物価の安定と金融システムの維持を図るため、公開市場操作（オペレーション）などの金融政策を行っている。',
+        questionText: '不況（デフレ傾向）のときに日本銀行が行う金融緩和政策の内容と効果として、最も適当なものを選べ。',
+        options: [
+          '市中銀行から国債を買い入れる「買いオペ」を行い、市場の資金供給量を増やして金利を低下させる。',
+          '市中銀行へ国債を売り渡す「売りオペ」を行い、市場の資金供給量を増やして金利を低下させる。',
+          '市中銀行から国債を買い入れる「買いオペ」を行い、市場の資金供給量を減らして金利を上昇させる。',
+          '市中銀行へ国債を売り渡す「売りオペ」を行い、企業の設備投資や個人の消費を活発化させる。'
+        ],
+        correctIndex: 0, skills: ['knowledge', 'thinking'],
+        explanation: {
+          core: '不況時は金融緩和として、日銀が市中銀行から国債を買う「買いオペ」を行い、代わりに現金を市場へ流すことで資金量を増やし、金利を下げて投資・消費を促す。',
+          optionsAnalysis: ['①【○ 正解】買いオペ→資金供給↑→金利↓→景気刺激の流れが完全に正しい。', '②【× 誤り】売りオペは資金を吸収する引き締め策。', '③【× 誤り】買いオペは資金供給量を増やす。', '④【× 誤り】売りオペは景気過熱（インフレ）を抑える策。'],
+          coreTakeaway: '「日銀が買う（買いオペ）＝世の中にお金を払う＝お金が増える（緩和・不況対策）」「日銀が売る（売りオペ）＝世の中からお金を回収＝お金が減る（引き締め・インフレ対策）」。',
+          metaPattern: '主語が「日銀」であることを意識すれば、買いオペと売りオペのお金の流れは絶対に間違えない。',
+          calculation: ''
+        }, flagged: false
+      },
+      {
+        id: 'info_sample_q1', subject: 'info', unit: 'コンピュータ・デジタル表現',
+        setId: 'set_info_sample', setTitle: '画像データの情報量計算',
+        leadText: 'コンピュータ内部では、画像や音声などのあらゆる情報が 0 と 1 の2進数（ビット）で表現されている。',
+        questionText: '横 1000 画素 × 縦 500 画素、1画素あたり 24 ビット（フルカラー）の非圧縮画像のデータ量は何バイト（B）か。ただし、1バイト＝8ビットとする。',
+        options: ['1,500,000 バイト（1.5 MB）', '12,000,000 バイト（12 MB）', '500,000 バイト（0.5 MB）', '3,000,000 バイト（3.0 MB）'],
+        correctIndex: 0, skills: ['stability', 'knowledge'],
+        explanation: {
+          core: '総画素数（1000×500＝500,000画素）に、1画素あたりのバイト数（24ビット÷8＝3バイト）を掛けると 1,500,000 バイトになる。',
+          optionsAnalysis: ['①【○ 正解】500,000 × 3 ＝ 1,500,000 バイト。', '②【× 誤り】ビットをバイトに変換する「÷8」を忘れた値（12,000,000 ビット）。', '③【× 誤り】1画素1バイトとして計算したミス。', '④【× 誤り】不要な2倍をしたミス。'],
+          coreTakeaway: 'デジタル情報量＝要素数×1要素あたりのビット数。最後に「ビットかバイトか（÷8）」を必ず確認する。',
+          metaPattern: '情報Ⅰの計算選択肢には必ず「÷8を忘れたビット値」がダミーとして用意されている。',
+          calculation: '1) 総画素数 ＝ 1000 × 500 ＝ 500,000 画素\n2) 1画素 ＝ 24 bit ÷ 8 ＝ 3 Byte\n3) 総データ量 ＝ 500,000 × 3 ＝ 1,500,000 Byte'
+        }, flagged: false
+      }
+    ];
+
+    // =========================================================================
+    // 4. STATE MANAGEMENT & NON-DESTRUCTIVE MERGE + MODEL MIGRATION
+    // =========================================================================
+    let appState = {
+      questions: [],
+      logs: {},         // { [qId]: { attempts: [{ correct, selectedIndex, timestamp }] } }
+      textbooks: [],    // [{ id, subject, unit, title, createdAt, contentHtml }]
+      blueprints: {},   // { [subjectId]: string }
+      settings: {
+        apiKey: '',
+        model: 'gemini-3.5-flash-lite',
+        customModel: ''
+      }
+    };
+
+    let uiState = {
+      currentTab: 'practice',
+      // Practice filters
+      filterSubject: 'earth',
+      filterUnit: 'all',
+      filterCondition: 'all',
+      questionLimit: '10',
+      practiceMode: 'instant', // 'instant' | 'test'
+      antiRepeat: true,
+      // Active session
+      session: null,
+      // Review tab
+      reviewSubTab: 'weak', // 'weak' | 'textbooks'
+      viewingTextbookId: null,
+      // Analytics tab
+      analyticsSubject: 'earth',
+      // Settings tab
+      blueprintSubject: 'earth',
+      showApiKey: false
+    };
+
+    let activeCharts = [];
+
+    function loadState() {
+      let raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_KEYS) {
+          const legacy = localStorage.getItem(k);
+          if (legacy) { raw = legacy; break; }
+        }
+      }
+
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          appState.questions = Array.isArray(parsed.questions) ? parsed.questions : [];
+          appState.logs = parsed.logs || {};
+          appState.textbooks = Array.isArray(parsed.textbooks) ? parsed.textbooks : [];
+          appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS, parsed.blueprints || {});
+          appState.settings = Object.assign(
+            { apiKey: '', model: 'gemini-3.5-flash-lite', customModel: '' },
+            parsed.settings || {}
+          );
+        } catch (e) {
+          console.error('Failed to parse saved state:', e);
+          appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS);
+        }
+      } else {
+        appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS);
+      }
+
+      // 1. 自動マイグレーション: 古い gemini-2.5 系を gemini-3.5-flash-lite へ自動移行
+      if (appState.settings.model && String(appState.settings.model).includes('gemini-2.5')) {
+        appState.settings.model = 'gemini-3.5-flash-lite';
+      }
+      if (!appState.settings.model) {
+        appState.settings.model = 'gemini-3.5-flash-lite';
+      }
+
+      // 2. 非破壊自動マージ: 内蔵30問のうち未登録のidのみ追加
+      const existingIds = new Set(appState.questions.map(q => q.id));
+      let mergedCount = 0;
+      BUILTIN_QUESTIONS.forEach(bq => {
+        if (!existingIds.has(bq.id)) {
+          appState.questions.push(JSON.parse(JSON.stringify(bq)));
+          existingIds.add(bq.id);
+          mergedCount++;
+        }
+      });
+
+      // 旧subject名（worldhistoryなど）の互換補正
+      appState.questions.forEach(q => {
+        if (q.subject === 'worldhistory') q.subject = 'world_history';
+      });
+
+      saveState();
+      if (mergedCount > 0 && raw) {
+        setTimeout(() => showToast(`内蔵問題 ${mergedCount}問を自動マージしました`, 'info'), 400);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateHeaderUI();
+      } catch (e) {
+        showToast('データ保存に失敗しました（ストレージ上限）', 'error');
+      }
+    }
+
+    function getActiveModelName() {
+      if (appState.settings.model === 'custom') {
+        return (appState.settings.customModel || '').trim() || 'gemini-3.5-flash-lite';
+      }
+      return appState.settings.model || 'gemini-3.5-flash-lite';
+    }
+
+    // =========================================================================
+    // 5. UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatMultiline(str) {
+      return escapeHtml(str || '').replace(/\n/g, '<br>');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs md:text-sm font-bold flex items-center gap-2 transition-all fade-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 250);
+      }, 3600);
+    }
+
+    function openModal(html) {
+      document.getElementById('modal-box').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('クリップボードにコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function destroyCharts() {
+      activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+      activeCharts = [];
+    }
+
+    function getWeakQuestions() {
+      return appState.questions.filter(q => {
+        if (q.flagged) return true;
+        const log = appState.logs[q.id];
+        if (!log || !log.attempts || log.attempts.length === 0) return false;
+        const last = log.attempts[log.attempts.length - 1];
+        return !last.correct;
+      });
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 6. NAVIGATION & HEADER
+    // =========================================================================
+    function updateHeaderUI() {
+      const weakCount = getWeakQuestions().length;
+      ['badge-desk-review', 'badge-mob-review'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (weakCount > 0) { el.textContent = weakCount; el.classList.remove('hidden'); }
+        else el.classList.add('hidden');
+      });
+
+      const pill = document.getElementById('api-status-pill');
+      if (pill) {
+        const connected = appState.settings.apiKey && appState.settings.apiKey.trim().length > 10;
+        if (connected) {
+          pill.className = 'text-xs px-3 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold flex items-center gap-1.5 shrink-0';
+          pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>API接続済み</span>`;
+        } else {
+          pill.className = 'text-xs px-3 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600 font-bold flex items-center gap-1.5 hover:bg-slate-100 shrink-0';
+          pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>API未設定</span>`;
+        }
+      }
+    }
+
+    function switchTab(tab) {
+      uiState.currentTab = tab;
+      ['practice', 'review', 'analytics', 'settings'].forEach(t => {
+        const d = document.getElementById(`nav-desk-${t}`);
+        const m = document.getElementById(`nav-mob-${t}`);
+        if (d) {
+          d.className = t === tab
+            ? 'px-4 py-2 rounded-lg text-sm font-bold bg-white text-indigo-700 shadow-sm transition-all flex items-center gap-1.5'
+            : 'px-4 py-2 rounded-lg text-sm font-bold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+        }
+        if (m) {
+          m.className = t === tab
+            ? 'relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50'
+            : 'relative flex flex-col items-center justify-center py-1 px-3 rounded-xl text-xs font-bold text-slate-500';
+        }
+      });
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      destroyCharts();
+      const main = document.getElementById('main-content');
+      if (uiState.currentTab === 'practice') {
+        if (uiState.session) renderActiveSession(main);
+        else renderPracticeLobby(main);
+      } else if (uiState.currentTab === 'review') {
+        renderReviewTab(main);
+      } else if (uiState.currentTab === 'analytics') {
+        renderAnalyticsTab(main);
+      } else if (uiState.currentTab === 'settings') {
+        renderSettingsTab(main);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // 7. TAB 1: PRACTICE LOBBY
+    // =========================================================================
+    function getFilteredQuestions() {
+      let list = appState.questions.filter(q => {
+        if (uiState.filterSubject !== 'all' && q.subject !== uiState.filterSubject) return false;
+        if (uiState.filterUnit !== 'all' && q.unit !== uiState.filterUnit) return false;
+        const log = appState.logs[q.id];
+        const attempts = log?.attempts || [];
+        if (uiState.filterCondition === 'unattempted') return attempts.length === 0;
+        if (uiState.filterCondition === 'missed') return attempts.some(a => !a.correct);
+        if (uiState.filterCondition === 'flagged') return !!q.flagged;
+        return true;
+      });
+
+      if (uiState.antiRepeat) {
+        list.sort((a, b) => {
+          const la = appState.logs[a.id]?.attempts || [];
+          const lb = appState.logs[b.id]?.attempts || [];
+          const ta = la.length ? la[la.length - 1].timestamp : 0;
+          const tb = lb.length ? lb[lb.length - 1].timestamp : 0;
+          return ta - tb;
+        });
+      }
+      return list;
+    }
+
+    function getQuestionSets(subjectFilter) {
+      const map = {};
+      appState.questions.forEach(q => {
+        if (subjectFilter !== 'all' && q.subject !== subjectFilter) return;
+        const sid = q.setId || ('single_' + q.id);
+        if (!map[sid]) {
+          map[sid] = {
+            setId: sid,
+            setTitle: q.setTitle || 'オリジナル演習セット',
+            subject: q.subject,
+            units: new Set(),
+            count: 0
+          };
+        }
+        map[sid].count++;
+        if (q.unit) map[sid].units.add(q.unit);
+      });
+      return Object.values(map);
+    }
+
+    function renderPracticeLobby(container) {
+      const totalAll = appState.questions.length;
+      const filtered = getFilteredQuestions();
+      const limitNum = uiState.questionLimit === 'all' ? filtered.length : Math.min(filtered.length, parseInt(uiState.questionLimit, 10));
+      const availableUnits = uiState.filterSubject === 'all' ? [] : (SUBJECTS[uiState.filterSubject]?.axes || []);
+      const setsList = getQuestionSets(uiState.filterSubject);
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <!-- Hero Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xl font-extrabold text-slate-900">共通テスト演習スタート</h2>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">全9科目収録：${totalAll}問</span>
+              </div>
+              <p class="text-xs md:text-sm text-slate-500 mt-1">
+                理科基礎・地歴公民・情報Ⅰの9科目に対応。重複回避＆AI大問セット生成で半無限に演習できます。
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="openAiGenerateModal()" class="px-4 py-3 rounded-xl text-sm font-bold border-2 border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all shadow-sm">
+                ✨ AIでオリジナル新問を生成
+              </button>
+              <button onclick="startPracticeSession(false)" ${limitNum === 0 ? 'disabled' : ''} class="px-6 py-3 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 shadow-sm transition-all">
+                演習を開始 (${limitNum}問) →
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+            <!-- 1. Subject Selector -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="text-xs font-bold text-slate-500">1. 科目を選択（全9科目・カテゴリ別）</span>
+                <button onclick="setFilter('filterSubject', 'all')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${uiState.filterSubject === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                  全科目横断 (${totalAll})
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                ${SUBJECT_CATEGORIES.map(cat => `
+                  <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3">
+                    <div class="text-[11px] font-bold text-slate-400 mb-2">${cat.label}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${cat.subjects.map(sid => {
+                        const s = SUBJECTS[sid];
+                        const cnt = appState.questions.filter(q => q.subject === sid).length;
+                        const active = uiState.filterSubject === sid;
+                        return `
+                          <button onclick="setFilter('filterSubject', '${sid}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">
+                            ${s.name} (${cnt})
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 2-5. Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">2. 単元（レーダー軸）</label>
+                <select onchange="setFilter('filterUnit', this.value)" ${uiState.filterSubject === 'all' ? 'disabled' : ''} class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white disabled:bg-slate-50 disabled:text-slate-400">
+                  <option value="all">すべての単元</option>
+                  ${availableUnits.map(u => `<option value="${escapeHtml(u)}" ${uiState.filterUnit === u ? 'selected' : ''}>${escapeHtml(u)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">3. 抽出条件</label>
+                <select onchange="setFilter('filterCondition', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  <option value="all" ${uiState.filterCondition === 'all' ? 'selected' : ''}>すべての問題</option>
+                  <option value="unattempted" ${uiState.filterCondition === 'unattempted' ? 'selected' : ''}>未解答のみ</option>
+                  <option value="missed" ${uiState.filterCondition === 'missed' ? 'selected' : ''}>ミスあり</option>
+                  <option value="flagged" ${uiState.filterCondition === 'flagged' ? 'selected' : ''}>苦手フラグ付き</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">4. 出題数</label>
+                <select onchange="setFilter('questionLimit', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  <option value="5" ${uiState.questionLimit === '5' ? 'selected' : ''}>5問</option>
+                  <option value="10" ${uiState.questionLimit === '10' ? 'selected' : ''}>10問</option>
+                  <option value="15" ${uiState.questionLimit === '15' ? 'selected' : ''}>15問</option>
+                  <option value="all" ${uiState.questionLimit === 'all' ? 'selected' : ''}>全問 (${filtered.length}問)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">5. 演習モード</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="setFilter('practiceMode', 'instant')" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${uiState.practiceMode === 'instant' ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : 'bg-white text-slate-600 border-slate-200'}">
+                    ⚡ 即答・確認
+                  </button>
+                  <button onclick="setFilter('practiceMode', 'test')" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${uiState.practiceMode === 'test' ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : 'bg-white text-slate-600 border-slate-200'}">
+                    ⏱️ テスト
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Anti-repeat & Shuffle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" ${uiState.antiRepeat ? 'checked' : ''} onchange="uiState.antiRepeat = this.checked; renderCurrentTab();" class="w-4 h-4 rounded text-indigo-600" />
+                <span>未出題・ご無沙汰を優先（重複回避）</span>
+              </label>
+              <button onclick="startPracticeSession(true)" ${limitNum === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-40 transition-colors">
+                🔀 シャッフルして開始
+              </button>
+            </div>
+          </div>
+
+          <!-- Original Sets Grid -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span>📂 オリジナル大問セットから直接選ぶ</span>
+                <span class="text-xs font-normal text-slate-500">（テーマ別・大問1個分単位）</span>
+              </h3>
+              <span class="text-xs text-slate-400">${setsList.length}セット</span>
+            </div>
+            ${setsList.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+                この科目にはまだ大問セットがありません。「✨ AIでオリジナル新問を生成」から作成できます。
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${setsList.map(st => {
+                  const s = SUBJECTS[st.subject] || SUBJECTS.earth;
+                  const unitTags = [...st.units].slice(0, 2);
+                  return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                      <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${s.badge}">${s.name}</span>
+                          <div class="flex items-center gap-1.5">
+                            <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${st.count}問</span>
+                            <button onclick="confirmDeleteSet('${escapeHtml(st.setId)}', '${escapeHtml(st.setTitle)}')" title="この大問セットを削除" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition-colors text-xs">🗑️</button>
+                          </div>
+                        </div>
+                        <h4 class="font-bold text-slate-900 text-sm leading-snug mb-2">${escapeHtml(st.setTitle)}</h4>
+                        <div class="flex flex-wrap gap-1">
+                          ${unitTags.map(u => `<span class="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(u)}</span>`).join('')}
+                        </div>
+                      </div>
+                      <button onclick="startSetSession('${escapeHtml(st.setId)}')" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600 transition-colors">
+                        この大問を解く（${st.count}問）
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function setFilter(key, val) {
+      uiState[key] = val;
+      if (key === 'filterSubject') uiState.filterUnit = 'all';
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 8. VER.2.5 FULL-CUSTOMIZE AI QUESTION SET GENERATOR MODAL
+    // =========================================================================
+    function openAiGenerateModal() {
+      const defaultSub = uiState.filterSubject !== 'all' ? uiState.filterSubject : 'earth';
+      const subObj = SUBJECTS[defaultSub];
+
+      openModal(`
+        <div class="p-5 md:p-6 space-y-4 overflow-y-auto">
+          <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-slate-900">✨ AIでオリジナル大問セットを生成</h3>
+              <p class="text-xs text-slate-500 mt-0.5">科目・単元・問題数（3〜5問のまとまった大問）を自由に指定して生成できます。</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">✕</button>
+          </div>
+
+          <div id="ai-gen-form" class="space-y-4 text-sm">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">1. 科目（全9科目）</label>
+                <select id="ai-gen-subject" onchange="onAiGenSubjectChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white font-medium">
+                  ${Object.values(SUBJECTS).map(s => `<option value="${s.id}" ${s.id === defaultSub ? 'selected' : ''}>${s.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">2. 単元（レーダー軸）</label>
+                <select id="ai-gen-unit" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white font-medium">
+                  <option value="random">🎲 ランダム / 全単元ミックス</option>
+                  ${subObj.axes.map(ax => `<option value="${escapeHtml(ax)}">${escapeHtml(ax)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">3. 問題数（1大問あたりの小問数）</label>
+                <select id="ai-gen-count" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white font-medium">
+                  <option value="2">2問（ミニセット）</option>
+                  <option value="3">3問（大問セット）</option>
+                  <option value="4" selected>4問（標準・推奨）</option>
+                  <option value="5">5問（フルボリューム）</option>
+                </select>
+              </div>
+              <div class="flex items-end">
+                <label class="flex items-center gap-2.5 w-full p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 cursor-pointer select-none">
+                  <input type="checkbox" id="ai-gen-graph" checked class="w-4 h-4 rounded text-indigo-600" />
+                  <span class="text-xs font-bold text-indigo-900">📊 グラフ読解問題を1問以上含める（推奨）</span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">4. 任意のテーマ・要望（空欄可）</label>
+              <input type="text" id="ai-gen-theme" placeholder="例：地震波の計算を入れたい／統計表を使いたい／反実仮想を出したい" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
+            </div>
+
+            <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+              <span>使用モデル：<strong class="text-slate-700">${escapeHtml(getActiveModelName())}</strong>（管理タブの過去問エッセンス設計書を自動参照）</span>
+            </div>
+          </div>
+
+          <div id="ai-gen-loading" class="hidden py-6 text-center space-y-3">
+            <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+            <div class="text-sm font-bold text-indigo-800">オリジナル大問セットを生成中...</div>
+            <p class="text-xs text-slate-500">3〜5問の解説・グラフデータを含めて作成しています（15〜35秒ほどお待ちください）</p>
+          </div>
+
+          <div id="ai-gen-result" class="hidden py-4 text-center space-y-4"></div>
+
+          <div id="ai-gen-footer" class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">キャンセル</button>
+            <button id="ai-gen-btn" onclick="executeAiQuestionGeneration()" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">
+              ✨ この条件で大問セットを生成
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function onAiGenSubjectChange() {
+      const subId = document.getElementById('ai-gen-subject')?.value;
+      const unitSel = document.getElementById('ai-gen-unit');
+      if (!subId || !unitSel || !SUBJECTS[subId]) return;
+      unitSel.innerHTML = `<option value="random">🎲 ランダム / 全単元ミックス</option>` +
+        SUBJECTS[subId].axes.map(ax => `<option value="${escapeHtml(ax)}">${escapeHtml(ax)}</option>`).join('');
+    }
+
+    async function callGeminiApi(promptText, isJson = true) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) throw new Error('APIキーが設定されていません。「⚙️ 管理・設定」から無料APIキーを保存してください。');
+      const model = getActiveModelName();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const body = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: isJson
+          ? { responseMimeType: 'application/json', temperature: 0.7, maxOutputTokens: 8192 }
+          : { temperature: 0.7, maxOutputTokens: 8192 }
+      };
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('AIからの応答が空でした。');
+      return text;
+    }
+
+    function safeExtractJsonArray(rawText) {
+      let cleaned = String(rawText || '').trim();
+      cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        return Array.isArray(parsed) ? parsed : [parsed];
+      } catch (e) {
+        const start = cleaned.indexOf('[');
+        const end = cleaned.lastIndexOf(']');
+        if (start !== -1 && end !== -1 && end > start) {
+          const sliced = cleaned.slice(start, end + 1);
+          const parsed = JSON.parse(sliced);
+          return Array.isArray(parsed) ? parsed : [parsed];
+        }
+        throw new Error('JSONの解析に失敗しました。もう一度お試しください。');
+      }
+    }
+
+    async function executeAiQuestionGeneration() {
+      const subId = document.getElementById('ai-gen-subject')?.value || 'earth';
+      const unitChoice = document.getElementById('ai-gen-unit')?.value || 'random';
+      const count = parseInt(document.getElementById('ai-gen-count')?.value || '4', 10);
+      const includeGraph = !!document.getElementById('ai-gen-graph')?.checked;
+      const customTheme = (document.getElementById('ai-gen-theme')?.value || '').trim();
+
+      const sub = SUBJECTS[subId];
+      const blueprint = appState.blueprints[subId] || DEFAULT_BLUEPRINTS[subId] || '';
+      const existingTitles = [...new Set(appState.questions.filter(q => q.subject === subId).map(q => q.setTitle))].slice(-25);
+
+      document.getElementById('ai-gen-form').classList.add('hidden');
+      document.getElementById('ai-gen-footer').classList.add('hidden');
+      document.getElementById('ai-gen-loading').classList.remove('hidden');
+
+      const unitInstruction = unitChoice === 'random'
+        ? `対象単元は次の5単元からテーマに合うものをバランスよく選んで割り当てること：${sub.axes.join(' / ')}`
+        : `すべての小問の unit を「${unitChoice}」に統一すること。`;
+
+      const graphInstruction = includeGraph
+        ? '最低1問には必ず chart オブジェクト（type: "line" または "bar"）を含め、グラフを読み取らないと解けない良問にすること。グラフが不要な問題では chart キーを省略すること。'
+        : 'グラフ（chart）は必要に応じて付けても省略してもよい。';
+
+      const themeInstruction = customTheme ? `【ユーザーからの追加テーマ・要望】\n${customTheme}` : '';
+
+      const prompt = `あなたは大学入学共通テストの出題専門委員です。以下の条件と設計書に従い、科目「${sub.name}」の完全オリジナル大問セット（ちょうど ${count} 問）を純粋なJSON配列として出力してください。
+
+【厳守ルール】
+1. 必ず ${count} 問すべてを「1つのまとまった大問セット」として構成し、共通のテーマタイトル（setTitle）を設定すること。
+2. ${unitInstruction}
+3. ${graphInstruction}
+4. 既存テーマと被らない新しい切り口にすること（既存テーマ：${existingTitles.join('、') || 'なし'}）。
+5. 選択肢は必ず4択、correctIndex は 0〜3 の整数。改行は \\n を使うこと。
+6. 解説は core（結論）, optionsAnalysis（4択それぞれの正誤理由配列）, coreTakeaway（本質まとめ）, metaPattern（共テメタ解法）, calculation（計算過程、不要なら空文字 ""）を必ず含めること。
+
+${themeInstruction}
+
+【科目別・過去問エッセンス設計書】
+${blueprint}
+
+【出力JSONスキーマ（配列のみ出力）】
+[
+  {
+    "id": "gen_${subId}_1",
+    "subject": "${subId}",
+    "unit": "${unitChoice === 'random' ? sub.axes[0] : unitChoice}",
+    "setId": "set_gen_temp",
+    "setTitle": "共通の大問タイトル",
+    "leadText": "リード文（データ・会話・設定など）",
+    "chart": {
+      "type": "line",
+      "title": "グラフタイトル",
+      "labels": ["A", "B", "C"],
+      "xLabel": "横軸",
+      "yLabel": "縦軸",
+      "datasets": [
+        { "label": "凡例", "data": [10, 20, 30], "borderColor": "#2563eb", "backgroundColor": "rgba(37, 99, 235, 0.15)", "tension": 0, "fill": false }
+      ]
+    },
+    "questionText": "設問文",
+    "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"],
+    "correctIndex": 0,
+    "skills": ["knowledge", "thinking"],
+    "explanation": {
+      "core": "正解の核心",
+      "optionsAnalysis": ["①【○ 正解】...", "②【× 誤り】...", "③【× 誤り】...", "④【× 誤り】..."],
+      "coreTakeaway": "押さえるべき本質",
+      "metaPattern": "共テ本番の着眼点",
+      "calculation": ""
+    },
+    "flagged": false
+  }
+]`;
+
+      try {
+        const rawText = await callGeminiApi(prompt, true);
+        const parsedArr = safeExtractJsonArray(rawText);
+        const now = Date.now();
+        const sharedSetId = `set_ai_${subId}_${now}`;
+        const sharedSetTitle = (parsedArr[0]?.setTitle || `${sub.name} オリジナル大問セット`).trim();
+
+        const validQuestions = [];
+        parsedArr.forEach((item, idx) => {
+          if (!item || !item.questionText || !Array.isArray(item.options) || item.options.length < 2) return;
+          const unitVal = sub.axes.includes(item.unit) ? item.unit : (unitChoice === 'random' ? sub.axes[idx % sub.axes.length] : unitChoice);
+          const skillsVal = Array.isArray(item.skills) && item.skills.length > 0 ? item.skills : ['knowledge', 'thinking'];
+          const exp = item.explanation || {};
+
+          const normalized = {
+            id: `ai_${subId}_${now}_${idx + 1}`,
+            subject: subId,
+            unit: unitVal,
+            setId: sharedSetId,
+            setTitle: sharedSetTitle,
+            leadText: item.leadText || '',
+            questionText: item.questionText,
+            options: item.options.slice(0, 4),
+            correctIndex: typeof item.correctIndex === 'number' ? Math.max(0, Math.min(3, item.correctIndex)) : 0,
+            skills: skillsVal,
+            explanation: {
+              core: exp.core || '解説をご確認ください。',
+              optionsAnalysis: Array.isArray(exp.optionsAnalysis) ? exp.optionsAnalysis : [],
+              coreTakeaway: exp.coreTakeaway || exp.unitCore || '',
+              metaPattern: exp.metaPattern || exp.examMeta || '',
+              calculation: exp.calculation || ''
+            },
+            flagged: false
+          };
+
+          if (item.chart && Array.isArray(item.chart.labels) && Array.isArray(item.chart.datasets) && item.chart.datasets.length > 0) {
+            normalized.chart = item.chart;
+          }
+          validQuestions.push(normalized);
+        });
+
+        if (validQuestions.length === 0) throw new Error('有効な問題データを作成できませんでした。');
+
+        validQuestions.forEach(q => appState.questions.push(q));
+        saveState();
+
+        // モーダル内に完了メッセージ＆即開始ボタンを表示
+        document.getElementById('ai-gen-loading').classList.add('hidden');
+        const resEl = document.getElementById('ai-gen-result');
+        resEl.classList.remove('hidden');
+        resEl.innerHTML = `
+          <div class="text-4xl">🎉</div>
+          <div class="text-base font-extrabold text-slate-900">
+            ✅ ${validQuestions.length}問の大問セット『${escapeHtml(sharedSetTitle)}』を追加しました！
+          </div>
+          <p class="text-xs text-slate-500">「${sub.name}」の大問一覧に保存されました。</p>
+          <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+            <button onclick="closeModal(); uiState.filterSubject='${subId}'; renderCurrentTab();" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">
+              ロビーに戻る
+            </button>
+            <button onclick="closeModal(); startSetSession('${sharedSetId}');" class="px-6 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">
+              このままこの大問を解く →
+            </button>
+          </div>
+        `;
+        showToast(`${validQuestions.length}問の大問セットを追加しました！`, 'success');
+      } catch (e) {
+        document.getElementById('ai-gen-loading').classList.add('hidden');
+        document.getElementById('ai-gen-form').classList.remove('hidden');
+        document.getElementById('ai-gen-footer').classList.remove('hidden');
+        showToast('生成エラー: ' + e.message, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 9. DELETE QUESTION SET (確認ダイアログ付き)
+    // =========================================================================
+    function confirmDeleteSet(setId, setTitle) {
+      const count = appState.questions.filter(q => (q.setId || ('single_' + q.id)) === setId).length;
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-extrabold text-slate-900">大問セットを削除しますか？</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>『${escapeHtml(setTitle)}』</strong>（${count}問）を削除します。<br>
+            <span class="text-xs text-rose-600">※この操作は取り消せません。</span>
+          </p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="executeDeleteSet('${escapeHtml(setId)}')" class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700">削除する</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeDeleteSet(setId) {
+      appState.questions = appState.questions.filter(q => (q.setId || ('single_' + q.id)) !== setId);
+      saveState();
+      closeModal();
+      showToast('大問セットを削除しました', 'info');
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 10. ACTIVE PRACTICE SESSION
+    // =========================================================================
+    function startPracticeSession(shuffle = false, customQueue = null) {
+      let queue = customQueue ? [...customQueue] : getFilteredQuestions();
+      if (!customQueue && uiState.questionLimit !== 'all') {
+        queue = queue.slice(0, parseInt(uiState.questionLimit, 10));
+      }
+      if (queue.length === 0) {
+        showToast('条件に一致する問題がありません', 'warning');
+        return;
+      }
+      if (shuffle) {
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+      }
+      uiState.session = {
+        queue,
+        index: 0,
+        mode: uiState.practiceMode,
+        selected: {},
+        submitted: {},
+        finished: false
+      };
+      uiState.currentTab = 'practice';
+      renderCurrentTab();
+    }
+
+    function startSetSession(setId) {
+      const qList = appState.questions.filter(q => (q.setId || ('single_' + q.id)) === setId);
+      startPracticeSession(false, qList);
+    }
+
+    function exitSession() {
+      uiState.session = null;
+      renderCurrentTab();
+    }
+
+    function recordAttempt(qId, selectedIndex, isCorrect) {
+      if (!appState.logs[qId]) appState.logs[qId] = { attempts: [] };
+      appState.logs[qId].attempts.push({
+        correct: isCorrect,
+        selectedIndex,
+        timestamp: Date.now()
+      });
+      saveState();
+    }
+
+    function renderActiveSession(container) {
+      const sess = uiState.session;
+      if (sess.finished) {
+        renderSessionResult(container);
+        return;
+      }
+
+      const q = sess.queue[sess.index];
+      const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+      const sel = sess.selected[q.id];
+      const isSub = !!sess.submitted[q.id];
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-4 fade-in">
+          <!-- Top Bar -->
+          <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="exitSession()" class="text-xs font-bold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg bg-slate-100 shrink-0">← 終了</button>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0 ${sub.badge}">${sub.name}</span>
+              <span class="text-xs text-slate-500 truncate hidden sm:inline">${escapeHtml(q.unit)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${sess.mode === 'instant' ? '⚡ 即答' : '⏱️ テスト'}</span>
+              <span class="text-sm font-extrabold text-slate-800">${sess.index + 1} / ${sess.queue.length}</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full bg-indigo-600 transition-all duration-300" style="width: ${((sess.index + 1) / sess.queue.length) * 100}%"></div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-5">
+            <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="text-xs font-bold text-indigo-700">${escapeHtml(q.setTitle || '共通テスト演習')}</div>
+              <button onclick="toggleQuestionFlag('${q.id}')" class="text-xs px-3 py-1.5 rounded-lg border font-bold transition-colors ${q.flagged ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">
+                ${q.flagged ? '🚩 苦手フラグ済' : '🏳️ 苦手フラグ'}
+              </button>
+            </div>
+
+            ${q.leadText ? `
+              <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed">
+                ${formatMultiline(q.leadText)}
+              </div>
+            ` : ''}
+
+            ${q.chart ? `
+              <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 md:p-4">
+                <div class="text-xs font-bold text-slate-700 text-center mb-2">${escapeHtml(q.chart.title || '')}</div>
+                <div class="relative h-60 md:h-72 w-full">
+                  <canvas id="active-question-chart"></canvas>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="text-base font-bold text-slate-900 leading-relaxed">
+              ${formatMultiline(q.questionText)}
+            </div>
+
+            <!-- 4 Options -->
+            <div class="space-y-2.5">
+              ${q.options.map((opt, idx) => {
+                const isSelected = sel === idx;
+                let cls = 'bg-white border-slate-200 hover:border-indigo-300';
+                if (isSub && sess.mode === 'instant') {
+                  if (idx === q.correctIndex) cls = 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500';
+                  else if (isSelected && idx !== q.correctIndex) cls = 'bg-rose-50 border-rose-400';
+                  else cls = 'bg-white border-slate-200 opacity-70';
+                } else if (isSelected) {
+                  cls = 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-200';
+                }
+                return `
+                  <button onclick="selectAnswer('${q.id}', ${idx})" ${isSub && sess.mode === 'instant' ? 'disabled' : ''} class="w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 ${cls}">
+                    <span class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs font-bold mt-0.5 ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                      ${['①', '②', '③', '④'][idx] || (idx + 1)}
+                    </span>
+                    <span class="text-sm md:text-base text-slate-800 leading-snug">${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              ${sess.mode === 'instant' ? `
+                ${!isSub ? `
+                  <button onclick="submitInstantAnswer('${q.id}')" ${sel === undefined ? 'disabled' : ''} class="w-full sm:w-auto px-8 py-3 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 shadow-sm">
+                    解答を確定する
+                  </button>
+                ` : `
+                  <div class="text-sm font-extrabold ${sel === q.correctIndex ? 'text-emerald-700' : 'text-rose-700'}">
+                    ${sel === q.correctIndex ? '🎉 正解！' : `💡 不正解（正解：${['①', '②', '③', '④'][q.correctIndex]}）`}
+                  </div>
+                  <button onclick="nextSessionQuestion()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-indigo-600">
+                    ${sess.index + 1 < sess.queue.length ? '次の問題へ →' : '結果を見る →'}
+                  </button>
+                `}
+              ` : `
+                <button onclick="prevSessionQuestion()" ${sess.index === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 disabled:opacity-30">← 前の問題</button>
+                ${sess.index + 1 < sess.queue.length
+                  ? `<button onclick="nextSessionQuestion()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700">次の問題へ →</button>`
+                  : `<button onclick="finishTestSession()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">一括採点して結果を見る ✓</button>`}
+              `}
+            </div>
+          </div>
+
+          ${sess.mode === 'instant' && isSub ? renderExplanationPanel(q) : ''}
+        </div>
+      `;
+
+      if (q.chart) renderQuestionChart('active-question-chart', q.chart);
+    }
+
+    function renderExplanationPanel(q) {
+      const exp = q.explanation || {};
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <h3 class="text-sm font-extrabold text-indigo-700">📖 詳細解説・共テメタ解法</h3>
+            <button onclick="generateTextbookForQuestion('${q.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
+              📖 この問題のオーダーメイド教科書を生成
+            </button>
+          </div>
+
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold text-indigo-600 mb-1">① 核心・結論</div>
+            <p class="text-sm text-slate-800 font-medium leading-relaxed">${formatMultiline(exp.core)}</p>
+          </div>
+
+          ${Array.isArray(exp.optionsAnalysis) && exp.optionsAnalysis.length > 0 ? `
+            <div>
+              <div class="text-[11px] font-bold text-slate-500 mb-2">② 選択肢別 正誤分析</div>
+              <ul class="space-y-1.5 text-sm text-slate-700 leading-relaxed">
+                ${exp.optionsAnalysis.map(item => `<li class="pl-3 border-l-2 border-slate-200">${escapeHtml(item)}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+
+          <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 space-y-2.5">
+            ${exp.coreTakeaway ? `
+              <div>
+                <div class="text-xs font-bold text-amber-900">🎯 本質まとめ</div>
+                <p class="text-sm text-slate-800 leading-relaxed mt-0.5">${formatMultiline(exp.coreTakeaway)}</p>
+              </div>
+            ` : ''}
+            ${exp.metaPattern ? `
+              <div class="pt-2 border-t border-amber-200/70">
+                <div class="text-xs font-bold text-amber-900">🔍 共テメタ解法・着眼点</div>
+                <p class="text-sm text-slate-800 leading-relaxed mt-0.5">${formatMultiline(exp.metaPattern)}</p>
+              </div>
+            ` : ''}
+          </div>
+
+          ${exp.calculation ? `
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-4">
+              <div class="text-[11px] font-bold text-sky-400 mb-1.5">④ 計算過程</div>
+              <pre class="text-xs md:text-sm whitespace-pre-wrap font-mono leading-relaxed">${escapeHtml(exp.calculation)}</pre>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderQuestionChart(canvasId, chartCfg) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      const ch = new Chart(ctx, {
+        type: chartCfg.type || 'line',
+        data: { labels: chartCfg.labels, datasets: chartCfg.datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { title: { display: !!chartCfg.xLabel, text: chartCfg.xLabel || '' } },
+            y: { title: { display: !!chartCfg.yLabel, text: chartCfg.yLabel || '' } }
+          }
+        }
+      });
+      activeCharts.push(ch);
+    }
+
+    function selectAnswer(qId, idx) {
+      uiState.session.selected[qId] = idx;
+      renderCurrentTab();
+    }
+
+    function submitInstantAnswer(qId) {
+      const sess = uiState.session;
+      const q = sess.queue[sess.index];
+      const sel = sess.selected[qId];
+      if (sel === undefined) return;
+      sess.submitted[qId] = true;
+      recordAttempt(qId, sel, sel === q.correctIndex);
+      renderCurrentTab();
+    }
+
+    function nextSessionQuestion() {
+      const sess = uiState.session;
+      if (sess.index + 1 < sess.queue.length) { sess.index++; renderCurrentTab(); }
+      else { sess.finished = true; renderCurrentTab(); }
+    }
+
+    function prevSessionQuestion() {
+      if (uiState.session.index > 0) { uiState.session.index--; renderCurrentTab(); }
+    }
+
+    function finishTestSession() {
+      const sess = uiState.session;
+      sess.queue.forEach(q => {
+        const sel = sess.selected[q.id];
+        sess.submitted[q.id] = true;
+        recordAttempt(q.id, sel !== undefined ? sel : -1, sel === q.correctIndex);
+      });
+      sess.finished = true;
+      renderCurrentTab();
+    }
+
+    function toggleQuestionFlag(qId) {
+      const q = appState.questions.find(x => x.id === qId);
+      if (!q) return;
+      q.flagged = !q.flagged;
+      saveState();
+      renderCurrentTab();
+    }
+
+    function renderSessionResult(container) {
+      const sess = uiState.session;
+      const total = sess.queue.length;
+      const correct = sess.queue.filter(q => sess.selected[q.id] === q.correctIndex).length;
+      const rate = Math.round((correct / total) * 100);
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 text-center shadow-sm space-y-4">
+            <div class="text-4xl">${rate >= 80 ? '🏆' : rate >= 60 ? '👍' : '🔥'}</div>
+            <h2 class="text-2xl font-extrabold text-slate-900">演習完了！</h2>
+            <div class="flex justify-center items-baseline gap-2">
+              <span class="text-5xl font-extrabold text-indigo-600">${rate}%</span>
+              <span class="text-slate-500 font-bold">(${correct} / ${total} 問正解)</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2.5 pt-2">
+              <button onclick="exitSession()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-white hover:bg-indigo-600">演習トップへ</button>
+              <button onclick="exitSession(); switchTab('analytics');" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">📊 分析を見る</button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-slate-700">全問レビュー＆解説</h3>
+            ${sess.queue.map((q, i) => {
+              const sel = sess.selected[q.id];
+              const ok = sel === q.correctIndex;
+              return `
+                <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                  <summary class="px-5 py-4 cursor-pointer flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-lg shrink-0">${ok ? '✅' : '❌'}</span>
+                      <span class="text-sm font-bold text-slate-800 truncate">問${i + 1}: ${escapeHtml(q.questionText)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-indigo-600 shrink-0">解説を開く ▼</span>
+                  </summary>
+                  <div class="p-4 border-t border-slate-100 bg-slate-50/50">
+                    <div class="text-xs text-slate-500 mb-3">
+                      あなたの解答：${sel !== undefined ? ['①', '②', '③', '④'][sel] : '未選択'} ／ 正解：${['①', '②', '③', '④'][q.correctIndex]}
+                    </div>
+                    ${renderExplanationPanel(q)}
+                  </div>
+                </details>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. BESPOKE TEXTBOOK GENERATION & TAB 2: REVIEW & LECTURE ROOM
+    // =========================================================================
+    async function generateTextbookForQuestion(qId) {
+      const q = appState.questions.find(x => x.id === qId);
+      if (!q) return;
+      const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+
+      openModal(`
+        <div class="p-6 text-center space-y-3">
+          <div class="inline-block w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+          <div class="text-sm font-bold text-indigo-800">オーダーメイド教科書を執筆中...</div>
+          <p class="text-xs text-slate-500">「${escapeHtml(q.unit)}」の重要論点を体系的にまとめています</p>
+        </div>
+      `);
+
+      const prompt = `あなたは共通テスト対策の超一流講師です。生徒が以下の問題に取り組んだ直後に読む「オーダーメイド講義ノート（教科書）」を日本語のJSON形式で作成してください。
+
+【対象】${sub.name} / 単元：${q.unit}
+【問題文】${q.questionText}
+【核心】${q.explanation?.core || ''}
+
+【出力JSONスキーマ】
+{
+  "title": "講義ノートのタイトル",
+  "summary": "この単元の全体像とストーリー（3〜4文）",
+  "points": [
+    { "heading": "1. 見出し", "body": "わかりやすい体系的解説" },
+    { "heading": "2. 見出し", "body": "わかりやすい体系的解説" }
+  ],
+  "tips": ["共テ本番のひっかけ注意1", "共テ本番のひっかけ注意2"]
+}`;
+
+      try {
+        const rawText = await callGeminiApi(prompt, true);
+        let cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const data = JSON.parse(cleaned);
+        const tb = {
+          id: 'tb_' + Date.now(),
+          subject: q.subject,
+          unit: q.unit,
+          title: data.title || `${q.unit} 攻略講義`,
+          createdAt: getTodayStr(),
+          summary: data.summary || '',
+          points: Array.isArray(data.points) ? data.points : [],
+          tips: Array.isArray(data.tips) ? data.tips : []
+        };
+        appState.textbooks.unshift(tb);
+        saveState();
+        closeModal();
+        showToast('オーダーメイド教科書を講義室に保存しました！', 'success');
+        uiState.reviewSubTab = 'textbooks';
+        uiState.viewingTextbookId = tb.id;
+        switchTab('review');
+      } catch (e) {
+        closeModal();
+        showToast('教科書生成エラー: ' + e.message, 'error');
+      }
+    }
+
+    function renderReviewTab(container) {
+      const weakList = getWeakQuestions();
+
+      if (uiState.viewingTextbookId) {
+        const tb = appState.textbooks.find(t => t.id === uiState.viewingTextbookId);
+        if (tb) {
+          const sub = SUBJECTS[tb.subject] || SUBJECTS.earth;
+          container.innerHTML = `
+            <div class="max-w-4xl mx-auto space-y-5 fade-in">
+              <button onclick="uiState.viewingTextbookId = null; renderCurrentTab();" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+                ← 講義室一覧へ戻る
+              </button>
+              <article class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-6">
+                <header class="border-b-2 border-slate-900 pb-4 space-y-1.5">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+                    <span class="text-xs font-bold text-slate-500">${escapeHtml(tb.unit)}</span>
+                    <span class="text-xs text-slate-400 ml-auto">${tb.createdAt || ''}</span>
+                  </div>
+                  <h1 class="text-xl md:text-2xl font-extrabold text-slate-900">${escapeHtml(tb.title)}</h1>
+                </header>
+                <div class="bg-indigo-50/70 border-l-4 border-indigo-600 rounded-r-xl p-4 text-sm text-slate-800 leading-relaxed">
+                  ${formatMultiline(tb.summary)}
+                </div>
+                <div class="space-y-5">
+                  ${(tb.points || []).map(p => `
+                    <section class="space-y-2">
+                      <h2 class="text-base font-bold text-slate-900 border-b border-slate-200 pb-1">${escapeHtml(p.heading)}</h2>
+                      <p class="text-sm text-slate-700 leading-loose">${formatMultiline(p.body)}</p>
+                    </section>
+                  `).join('')}
+                </div>
+                ${(tb.tips && tb.tips.length > 0) ? `
+                  <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+                    <div class="text-xs font-bold text-amber-900">💡 共通テストの落とし穴・着眼点</div>
+                    <ul class="list-disc pl-5 text-sm text-slate-800 space-y-1">
+                      ${tb.tips.map(t => `<li>${escapeHtml(t)}</li>`).join('')}
+                    </ul>
+                  </div>
+                ` : ''}
+              </article>
+            </div>
+          `;
+          return;
+        }
+        uiState.viewingTextbookId = null;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+            <button onclick="uiState.reviewSubTab='weak'; renderCurrentTab();" class="px-4 py-2 rounded-lg text-sm font-bold transition-all ${uiState.reviewSubTab === 'weak' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+              🚩 要復習リスト (${weakList.length})
+            </button>
+            <button onclick="uiState.reviewSubTab='textbooks'; renderCurrentTab();" class="px-4 py-2 rounded-lg text-sm font-bold transition-all ${uiState.reviewSubTab === 'textbooks' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+              📖 オーダーメイド教科書 (${appState.textbooks.length})
+            </button>
+          </div>
+
+          ${uiState.reviewSubTab === 'weak' ? `
+            ${weakList.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+                <div class="text-4xl">✨</div>
+                <h3 class="text-base font-bold text-slate-800">要復習の問題はありません</h3>
+                <p class="text-xs text-slate-500">直近で不正解だった問題や「🚩 苦手フラグ」を付けた問題がここに集まります。</p>
+              </div>
+            ` : `
+              <div class="flex justify-end">
+                <button onclick="startPracticeSession(false, getWeakQuestions())" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">
+                  🔥 まとめて復習開始 (${weakList.length}問)
+                </button>
+              </div>
+              <div class="space-y-2.5">
+                ${weakList.map(q => {
+                  const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+                  return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+                          <span class="text-xs text-slate-500">${escapeHtml(q.unit)}</span>
+                          ${q.flagged ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🚩 苦手フラグ</span>' : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">直近ミス</span>'}
+                        </div>
+                        <p class="text-sm font-medium text-slate-800 truncate">${escapeHtml(q.questionText)}</p>
+                      </div>
+                      <button onclick="generateTextbookForQuestion('${q.id}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100">
+                        📖 教科書生成
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          ` : `
+            ${appState.textbooks.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+                <div class="text-4xl">📖</div>
+                <h3 class="text-base font-bold text-slate-800">まだ教科書がありません</h3>
+                <p class="text-xs text-slate-500">演習後の解説画面にある「📖 この問題のオーダーメイド教科書を生成」から作成できます。</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${appState.textbooks.map(tb => {
+                  const sub = SUBJECTS[tb.subject] || SUBJECTS.earth;
+                  return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                      <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name} / ${escapeHtml(tb.unit)}</span>
+                          <span class="text-[11px] text-slate-400">${tb.createdAt || ''}</span>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900">${escapeHtml(tb.title)}</h3>
+                        <p class="text-xs text-slate-500 line-clamp-2">${escapeHtml(tb.summary)}</p>
+                      </div>
+                      <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                        <button onclick="uiState.viewingTextbookId='${tb.id}'; renderCurrentTab();" class="flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">📖 読む</button>
+                        <button onclick="deleteTextbook('${tb.id}')" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100">削除</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          `}
+        </div>
+      `;
+    }
+
+    function deleteTextbook(tbId) {
+      appState.textbooks = appState.textbooks.filter(t => t.id !== tbId);
+      saveState();
+      showToast('教科書を削除しました', 'info');
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 12. TAB 3: ANALYTICS (2 RADAR CHARTS)
+    // =========================================================================
+    function renderAnalyticsTab(container) {
+      const sub = SUBJECTS[uiState.analyticsSubject];
+      const subQs = appState.questions.filter(q => q.subject === sub.id);
+
+      let totalAtt = 0, totalOk = 0;
+      const unitStats = sub.axes.map(ax => {
+        let att = 0, ok = 0;
+        subQs.filter(q => q.unit === ax).forEach(q => {
+          (appState.logs[q.id]?.attempts || []).forEach(a => { att++; totalAtt++; if (a.correct) { ok++; totalOk++; } });
+        });
+        return att > 0 ? Math.round((ok / att) * 100) : 0;
+      });
+
+      const skillStats = SKILLS_META.map(sk => {
+        let att = 0, ok = 0;
+        subQs.forEach(q => {
+          if (!(q.skills || []).includes(sk.id)) return;
+          (appState.logs[q.id]?.attempts || []).forEach(a => { att++; if (a.correct) ok++; });
+        });
+        return att > 0 ? Math.round((ok / att) * 100) : 0;
+      });
+
+      const overallRate = totalAtt > 0 ? Math.round((totalOk / totalAtt) * 100) : 0;
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <!-- Subject Selector -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap gap-1.5">
+            ${Object.values(SUBJECTS).map(s => `
+              <button onclick="uiState.analyticsSubject='${s.id}'; renderCurrentTab();" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${uiState.analyticsSubject === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                ${s.name}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Summary Cards -->
+          <div class="grid grid-cols-3 gap-3.5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-bold text-slate-400">収録問題数</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${subQs.length}<span class="text-xs font-normal text-slate-500 ml-1">問</span></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-bold text-slate-400">総解答数</div>
+              <div class="text-2xl font-extrabold text-indigo-600 mt-1">${totalAtt}<span class="text-xs font-normal text-slate-500 ml-1">回</span></div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+              <div class="text-xs font-bold text-slate-400">通算正答率</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${overallRate}<span class="text-xs font-normal text-slate-500 ml-0.5">%</span></div>
+            </div>
+          </div>
+
+          <!-- 2 Radar Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3 text-center">① ${sub.name}：5単元別 習熟度レーダー (%)</h3>
+              <div class="relative h-72 w-full">
+                <canvas id="radar-unit-canvas"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-3 text-center">② ${sub.name}：5スキル別 攻略レーダー (%)</h3>
+              <div class="relative h-72 w-full">
+                <canvas id="radar-skill-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const radarOpts = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { r: { min: 0, max: 100, ticks: { stepSize: 20, backdropColor: 'transparent', font: { size: 10 } }, pointLabels: { font: { size: 11, weight: 'bold' } } } },
+        plugins: { legend: { display: false } }
+      };
+
+      activeCharts.push(new Chart(document.getElementById('radar-unit-canvas'), {
+        type: 'radar',
+        data: { labels: sub.axes, datasets: [{ data: unitStats, backgroundColor: sub.color + '28', borderColor: sub.color, borderWidth: 2.5, pointBackgroundColor: sub.color }] },
+        options: radarOpts
+      }));
+
+      activeCharts.push(new Chart(document.getElementById('radar-skill-canvas'), {
+        type: 'radar',
+        data: { labels: SKILLS_META.map(s => s.label), datasets: [{ data: skillStats, backgroundColor: 'rgba(79, 70, 229, 0.18)', borderColor: '#4f46e5', borderWidth: 2.5, pointBackgroundColor: '#4f46e5' }] },
+        options: radarOpts
+      }));
+    }
+
+    // =========================================================================
+    // 13. TAB 4: SETTINGS & MANAGEMENT
+    // =========================================================================
+    function renderSettingsTab(container) {
+      const bpSub = SUBJECTS[uiState.blueprintSubject];
+      const allSets = getQuestionSets('all');
+      const isCustomModel = appState.settings.model === 'custom';
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-in">
+          <!-- ① Google AI Studio API Settings -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">🔑 Google AI Studio 無料APIキー設定</h2>
+              <p class="text-xs text-slate-500 mt-0.5">入力したAPIキーはあなたのブラウザ内（localStorage）のみに保存され、外部に公開されません。</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">Gemini API Key</label>
+                <div class="flex gap-2">
+                  <input type="${uiState.showApiKey ? 'text' : 'password'}" id="set-api-key" value="${escapeHtml(appState.settings.apiKey)}" placeholder="AIza..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-mono" />
+                  <button onclick="uiState.showApiKey=!uiState.showApiKey; renderCurrentTab();" class="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600">${uiState.showApiKey ? '隠す' : '表示'}</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">使用モデル</label>
+                <select id="set-api-model" onchange="onSettingsModelChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white font-medium">
+                  <option value="gemini-3.5-flash-lite" ${appState.settings.model === 'gemini-3.5-flash-lite' ? 'selected' : ''}>gemini-3.5-flash-lite（標準・無料枠推奨）</option>
+                  <option value="gemini-3.8-flash" ${appState.settings.model === 'gemini-3.8-flash' ? 'selected' : ''}>gemini-3.8-flash（高精度・バランス型）</option>
+                  <option value="custom" ${isCustomModel ? 'selected' : ''}>custom（自由入力）</option>
+                </select>
+                <div id="custom-model-wrap" class="${isCustomModel ? '' : 'hidden'} mt-2">
+                  <input type="text" id="set-custom-model" value="${escapeHtml(appState.settings.customModel || '')}" placeholder="例：gemini-3.5-flash-lite" class="w-full rounded-xl border border-indigo-300 px-3 py-2 text-xs font-mono" />
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="saveApiSettings()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">設定を保存</button>
+              <button onclick="testApiConnection()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">📡 接続テスト</button>
+            </div>
+          </section>
+
+          <!-- ② Subject Blueprints -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">📐 科目別・過去問エッセンス設計書（全9科目）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">AI新問生成時に参照される出題ルールです。自由に編集・保存できます。</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${Object.values(SUBJECTS).map(s => `
+                <button onclick="uiState.blueprintSubject='${s.id}'; renderCurrentTab();" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${uiState.blueprintSubject === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                  ${s.name}
+                </button>
+              `).join('')}
+            </div>
+            <textarea id="blueprint-editor" rows="7" class="w-full rounded-xl border border-slate-300 p-3 text-xs leading-relaxed">${escapeHtml(appState.blueprints[bpSub.id] || DEFAULT_BLUEPRINTS[bpSub.id])}</textarea>
+            <div class="flex justify-end gap-2">
+              <button onclick="resetBlueprint('${bpSub.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50">初期値に戻す</button>
+              <button onclick="saveBlueprint('${bpSub.id}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">${bpSub.name}の設計書を保存</button>
+            </div>
+          </section>
+
+          <!-- ③ JSON Import & Sample Copy -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">📥 問題JSON取り込み＆別チャット引き継ぎ</h2>
+                <p class="text-xs text-slate-500 mt-0.5">別チャットで作成した問題JSON配列を貼り付けて一括追加できます。</p>
+              </div>
+              <button onclick="copyJsonFormatSample()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                📋 別チャット引き継ぎ用JSONフォーマット見本をコピー
+              </button>
+            </div>
+            <textarea id="import-json-input" rows="4" placeholder='[ { "id": "...", "subject": "earth", ... } ]' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono"></textarea>
+            <div class="flex justify-end">
+              <button onclick="importQuestionsJson()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600">📥 JSONを取り込む</button>
+            </div>
+          </section>
+
+          <!-- ④ Registered Sets Management -->
+          <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 md:p-5 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">🗂️ 登録済み大問セットの管理 (${allSets.length}セット)</h2>
+                <p class="text-xs text-slate-500 mt-0.5">不要な大問セット（過去の2問セットなど）をまとめて削除できます。</p>
+              </div>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+              ${allSets.map(st => {
+                const s = SUBJECTS[st.subject] || SUBJECTS.earth;
+                return `
+                  <div class="px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${s.badge}">${s.name}</span>
+                      <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(st.setTitle)}</span>
+                      <span class="text-[11px] text-slate-400 shrink-0">(${st.count}問)</span>
+                    </div>
+                    <button onclick="confirmDeleteSet('${escapeHtml(st.setId)}', '${escapeHtml(st.setTitle)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 shrink-0">
+                      削除
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- ⑤ Backup & Reset -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">💾 全データバックアップ・復元・リセット</h2>
+              <p class="text-xs text-slate-500 mt-0.5">問題・履歴・教科書・設計書を保存します（安全のためAPIキーは含まれません）。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button onclick="downloadBackup()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">⬇ JSONダウンロード</button>
+              <button onclick="copyBackupJson()" class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">📋 バックアップをコピー</button>
+              <label class="px-4 py-2.5 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">
+                ⬆ バックアップ復元
+                <input type="file" accept=".json" onchange="restoreBackupFile(event)" class="hidden" />
+              </label>
+              <button onclick="confirmResetLogs()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 ml-auto">学習履歴のみリセット</button>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function onSettingsModelChange() {
+      const val = document.getElementById('set-api-model')?.value;
+      const wrap = document.getElementById('custom-model-wrap');
+      if (wrap) wrap.classList.toggle('hidden', val !== 'custom');
+    }
+
+    function saveApiSettings() {
+      appState.settings.apiKey = (document.getElementById('set-api-key')?.value || '').trim();
+      appState.settings.model = document.getElementById('set-api-model')?.value || 'gemini-3.5-flash-lite';
+      appState.settings.customModel = (document.getElementById('set-custom-model')?.value || '').trim();
+      saveState();
+      showToast(`API設定を保存しました（モデル：${getActiveModelName()}）`, 'success');
+    }
+
+    async function testApiConnection() {
+      saveApiSettings();
+      showToast(`接続テスト中（${getActiveModelName()}）...`, 'info');
+      try {
+        await callGeminiApi('Reply with {"status":"ok"}', true);
+        showToast('✅ 接続テスト成功！AI新問生成と教科書生成が使えます', 'success');
+      } catch (e) {
+        showToast('❌ 接続失敗: ' + e.message, 'error');
+      }
+    }
+
+    function saveBlueprint(subId) {
+      appState.blueprints[subId] = document.getElementById('blueprint-editor')?.value || '';
+      saveState();
+      showToast(`${SUBJECTS[subId].name}の設計書を保存しました`, 'success');
+    }
+
+    function resetBlueprint(subId) {
+      appState.blueprints[subId] = DEFAULT_BLUEPRINTS[subId];
+      saveState();
+      showToast('初期の設計書に戻しました', 'info');
+      renderCurrentTab();
+    }
+
+    function copyJsonFormatSample() {
+      copyTextToClipboard(JSON.stringify([BUILTIN_QUESTIONS[0]], null, 2));
+    }
+
+    function importQuestionsJson() {
+      const raw = (document.getElementById('import-json-input')?.value || '').trim();
+      if (!raw) { showToast('JSONを貼り付けてください', 'warning'); return; }
+      try {
+        const list = safeExtractJsonArray(raw);
+        let added = 0;
+        list.forEach(item => {
+          if (!item.questionText || !Array.isArray(item.options)) return;
+          if (!item.id) item.id = 'imp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const idx = appState.questions.findIndex(q => q.id === item.id);
+          if (idx >= 0) appState.questions[idx] = item;
+          else appState.questions.push(item);
+          added++;
+        });
+        saveState();
+        showToast(`${added}問を取り込みました！`, 'success');
+        renderCurrentTab();
+      } catch (e) {
+        showToast('JSONエラー: ' + e.message, 'error');
+      }
+    }
+
+    function buildBackupObject() {
+      return {
+        version: '2.5',
+        exportedAt: new Date().toISOString(),
+        questions: appState.questions,
+        logs: appState.logs,
+        textbooks: appState.textbooks,
+        blueprints: appState.blueprints
+      };
+    }
+
+    function downloadBackup() {
+      const blob = new Blob([JSON.stringify(buildBackupObject(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kyotsu_studio_v2_5_backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップをダウンロードしました', 'success');
+    }
+
+    function copyBackupJson() {
+      copyTextToClipboard(JSON.stringify(buildBackupObject(), null, 2));
+    }
+
+    function restoreBackupFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.questions)) appState.questions = data.questions;
+          if (data.logs) appState.logs = data.logs;
+          if (Array.isArray(data.textbooks)) appState.textbooks = data.textbooks;
+          if (data.blueprints) appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS, data.blueprints);
+          saveState();
+          showToast('バックアップを復元しました！', 'success');
+          renderCurrentTab();
+        } catch (err) {
+          showToast('復元に失敗しました: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmResetLogs() {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-extrabold text-slate-900">学習履歴のみリセットしますか？</h3>
+          <p class="text-sm text-slate-600">解答履歴・正答率のみ初期化されます（問題データ・設計書・教科書・APIキーは残ります）。</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="appState.logs={}; saveState(); closeModal(); showToast('学習履歴をリセットしました', 'info'); renderCurrentTab();" class="px-5 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white">リセットする</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 14. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateHeaderUI();
+      switchTab('practice');
+    });
+  </script>
+</body>
+</html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kyotsu Test Studio (Ver.2.2 全9科目対応版)</title>
   <!-- Tailwind CSS CDN -->
