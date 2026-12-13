@@ -1,0 +1,3318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kyotsu Test Studio (Ver.2.2 全9科目対応版)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* 消去法（取り消し線＋グレーアウト） */
+    .eliminated-option {
+      opacity: 0.45;
+      background-color: #f1f5f9 !important;
+      border-color: #e2e8f0 !important;
+    }
+    .eliminated-option .option-text {
+      text-decoration: line-through;
+      color: #64748b;
+    }
+
+    /* 史料・条文・会話文引用ブロック */
+    .source-quote-box {
+      background: linear-gradient(to right, #f8fafc, #ffffff);
+      border-left: 4px solid #6366f1;
+    }
+
+    /* A4教科書PDF印刷用レイアウト */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      #app-shell, #toast-container, #modal-overlay { display: none !important; }
+      #print-area {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-size: 10.5pt;
+        line-height: 1.65;
+      }
+      .print-break-before { page-break-before: always; break-before: page; }
+      .print-avoid-break { page-break-inside: avoid; break-inside: avoid; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid #94a3b8 !important; padding: 6px 8px !important; }
+      th { background-color: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .print-highlight-box {
+        border: 1.5px solid #4f46e5 !important;
+        background-color: #eef2ff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== PRINT ONLY AREA ==================== -->
+  <div id="print-area" class="hidden max-w-4xl mx-auto p-8 bg-white text-slate-900"></div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="flex flex-col min-h-screen pb-20 md:pb-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+            共
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">Kyotsu Test Studio</h1>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 shrink-0">Ver.2.2</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-tight truncate">全9科目対応 × 弱点克服・オーダーメイド教科書</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
+          <button onclick="switchTab('practice')" id="nav-desk-practice" class="nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+            📝 演習
+          </button>
+          <button onclick="switchTab('review')" id="nav-desk-review" class="nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-1.5">
+            📚 要復習＆講義室
+            <span id="badge-desk-review" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+          </button>
+          <button onclick="switchTab('analytics')" id="nav-desk-analytics" class="nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+            📊 分析
+          </button>
+          <button onclick="switchTab('settings')" id="nav-desk-settings" class="nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-medium transition-all">
+            ⚙️ 管理・設定
+          </button>
+        </nav>
+
+        <!-- Quick API Status Pill -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="switchTab('settings')" id="api-status-pill" class="text-xs px-2.5 py-1.5 rounded-full border font-medium flex items-center gap-1.5 transition-colors">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span class="hidden sm:inline">API未設定</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 md:py-7"></main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex justify-around items-center shadow-lg">
+      <button onclick="switchTab('practice')" id="nav-mob-practice" class="nav-mob-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium">
+        <span class="text-lg mb-0.5">📝</span>
+        <span>演習</span>
+      </button>
+      <button onclick="switchTab('review')" id="nav-mob-review" class="nav-mob-btn relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium">
+        <span class="text-lg mb-0.5">📚</span>
+        <span>復習・講義</span>
+        <span id="badge-mob-review" class="hidden absolute top-0.5 right-1.5 px-1.5 py-0.2 text-[10px] font-bold bg-rose-500 text-white rounded-full">0</span>
+      </button>
+      <button onclick="switchTab('analytics')" id="nav-mob-analytics" class="nav-mob-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium">
+        <span class="text-lg mb-0.5">📊</span>
+        <span>分析</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-mob-settings" class="nav-mob-btn flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium">
+        <span class="text-lg mb-0.5">⚙️</span>
+        <span>管理・設定</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== TOAST & MODAL ==================== -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden"></div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CORE DEFINITIONS: 9 SUBJECTS, 3 CATEGORIES, RADAR AXES, STAMPS
+    // =========================================================================
+    const STORAGE_KEY = 'kyotsu_studio_v2_2_data';
+    const LEGACY_KEYS = ['kyotsu_studio_v2_1_data', 'kyotsu_studio_v1_data'];
+
+    const SUBJECT_CATEGORIES = [
+      { id: 'science', label: '理科基礎', subjects: ['earth', 'chemistry', 'biology', 'physics'] },
+      { id: 'social',  label: '地歴公民', subjects: ['geography', 'worldhistory', 'japanhistory', 'seikei'] },
+      { id: 'info',    label: '情報',     subjects: ['info'] }
+    ];
+
+    const SUBJECTS = {
+      earth: {
+        id: 'earth', category: 'science', name: '地学基礎', color: '#059669',
+        badge: 'bg-emerald-100 text-emerald-800',
+        axes: ['固体地球・プレート', '地史・化石・地層', '大気・気象', '海洋・気候変動', '宇宙・太陽系']
+      },
+      chemistry: {
+        id: 'chemistry', category: 'science', name: '化学基礎', color: '#0284c7',
+        badge: 'bg-sky-100 text-sky-800',
+        axes: ['物質の構成・結合', '物質量（mol）計算', '酸と塩基・中和', '酸化還元', '実験操作・グラフ読解']
+      },
+      biology: {
+        id: 'biology', category: 'science', name: '生物基礎', color: '#16a34a',
+        badge: 'bg-green-100 text-green-800',
+        axes: ['細胞とエネルギー・代謝', '遺伝情報と発現', '体内環境と恒常性', '免疫・生体防御', '植生と生態系']
+      },
+      physics: {
+        id: 'physics', category: 'science', name: '物理基礎', color: '#2563eb',
+        badge: 'bg-blue-100 text-blue-800',
+        axes: ['運動と力', '仕事とエネルギー', '熱とエネルギー', '波の性質・音', '電気とエネルギー']
+      },
+      geography: {
+        id: 'geography', category: 'social', name: '地理', color: '#d97706',
+        badge: 'bg-amber-100 text-amber-800',
+        axes: ['自然環境・気候', '資源・産業・農業', '人口・都市・文化', '統計・資料読解', '地誌・現代の諸課題']
+      },
+      worldhistory: {
+        id: 'worldhistory', category: 'social', name: '世界史', color: '#e11d48',
+        badge: 'bg-rose-100 text-rose-800',
+        axes: ['ヨーロッパ史', 'アメリカ史', '東アジア史', '西アジア・イスラーム史', 'その他地域', '時代配列・タテヨコ比較']
+      },
+      japanhistory: {
+        id: 'japanhistory', category: 'social', name: '日本史', color: '#b45309',
+        badge: 'bg-orange-100 text-orange-800',
+        axes: ['原始・古代', '中世', '近世', '近現代（戦前）', '戦後・現代', 'テーマ史・史料読解']
+      },
+      seikei: {
+        id: 'seikei', category: 'social', name: '政治・経済', color: '#0d9488',
+        badge: 'bg-teal-100 text-teal-800',
+        axes: ['民主政治・日本国憲法', '現代の政治・国際政治', '経済の仕組み・金融財政', '現代経済・国際経済', '労働・社会保障・資料読解']
+      },
+      info: {
+        id: 'info', category: 'info', name: '情報Ⅰ', color: '#7c3aed',
+        badge: 'bg-violet-100 text-violet-800',
+        axes: ['情報社会・法規', 'デジタル表現・情報量', 'コンピュータ・通信', 'データ分析・統計', 'プログラミング（DNCL）']
+      }
+    };
+
+    const GLOBAL_SKILL_AXES = [
+      '基礎知識の定着度',
+      'ひっかけ耐性',
+      '資料・グラフ読解力',
+      '思考力',
+      '安定力（網羅性）'
+    ];
+
+    const STAMPS = {
+      confident: { id: 'confident', label: '◎ 確信して正解', short: '◎ 確信', color: 'bg-emerald-100 text-emerald-800 border-emerald-300' },
+      guess:     { id: 'guess',     label: '△ 勘・迷って正解', short: '△ 勘',   color: 'bg-amber-100 text-amber-800 border-amber-300' },
+      careless:  { id: 'careless',  label: '× ケアレスミス',   short: '× ミス', color: 'bg-orange-100 text-orange-800 border-orange-300' },
+      knowledge: { id: 'knowledge', label: '✕ 知識不足',       short: '✕ 知識', color: 'bg-rose-100 text-rose-800 border-rose-300' }
+    };
+
+    // =========================================================================
+    // 2. DEFAULT PAST-EXAM BLUEPRINTS (ALL 9 SUBJECTS)
+    // =========================================================================
+    function makeTemplateBlueprint(subjectName, axes, note) {
+      return `【${subjectName} 共通テスト過去問エッセンス設計書（テンプレート）】
+※別チャットで過去問10年分を分析した設計書ができたら、ここに貼り替えて保存してください。
+
+■ 1. 大問構成とリード文のトーン
+・1大問＝小問2〜4問の「テーマ別・完全オリジナル構成」。特定年度の模倣はせず、基礎確認→資料・グラフ読解→思考問題へと展開する。
+・${note}
+
+■ 2. 高精度再現フォーマット
+・データ表（table）、自動描画グラフ（chart: line/bar/scatter/mixed）、史料・条文・会話引用（sourceQuote）、DNCLコード（code）を積極活用。
+・精度が落ちる複雑な白地図・実写写真の無理な描画は行わない。
+
+■ 3. ひっかけ・誤文作成ルール
+・2要素×2要素の組合せ罠、因果・方向の逆転、定義のすり替え、単位・桁ズレ、反実仮想の思考実験を織り交ぜる。
+
+■ 4. レーダーチャート単元軸
+・${axes.join(' / ')}
+
+■ 5. 第3層解説（具体→抽象）の厳守基準
+・問題の概要説明は一切書かず、「coreTakeaway（この単元で身につけるべき知識の型・本質）」と「metaPattern（本番の共テメタ・攻略の着眼点）」の2段構成で記す。`;
+    }
+
+    const DEFAULT_BLUEPRINTS = {
+      earth: `【地学基礎 共通テスト過去問エッセンス設計書（2017〜2026本試10年＋2024〜2026追試3年 統合版）】
+
+■ 1. 大問構成とリード文のトーン
+・1大問＝小問2〜4問の「テーマ別・完全オリジナル構成」。特定年度の模倣はせず、知識確認→資料読解・計算→メカニズム思考へと段階的に深める。
+・リード文は以下の3型を使い分ける：
+  (1) 探究・調査レポート型（ある地域の露頭・湖底柱状図・観測記録・実験データをもとに考察）
+  (2) 高校生と先生／研究員の会話型（素朴な疑問→仮説→データ検証の流れで空欄補充や下線部設問を配置）
+  (3) 自然現象・防災・恵み統合型（地震・火山・気象・宇宙の現象を社会や生活の視点と結びつける）
+
+■ 2. 頻出の出題形式とアプリ高精度再現フォーマット
+※複雑な白地図・等高線地形図・実写写真・実天気図の無理な描画は行わず、以下の高精度再現フォーマットに落とし込む。
+・【データ表読解】火成岩の化学組成表、溶岩の温度×粘度対照実験表、惑星の質量・体積・偏平率比較表、2露頭の示準化石産出表、高潮の海面変化表
+・【グラフ自動描画（line / bar / scatter / mixed）】
+  - 一次関数・傾き読解：地殻上下変動と地震周期、地震累積数と余震減少、初期微動継続時間と震源距離、長期気温トレンド
+  - 曲線・鉛直分布：酸素飽和度の深さ分布、水深と津波所要時間、降水量Pと蒸発量Eの緯度分布、南極オゾン濃度と気温の月変化、黒点数の約11年周期
+  - 散布図・対比：惑星の距離×(半径/平均密度/公転周期)、惑星の実測温度 vs 温室効果なし理論温度
+・【論理パズル・整理図】露頭・地質断面の形成順序＋礫中化石からの時代絞り込み、岩石特定フローチャート、ベン図、概念マップの上下入れ替え箇所特定
+・【現場立式型の軽計算】P波・S波（震源距離・発生時刻逆算・緊急地震速報）、津波速度(v=√10h)・混濁流・海流・降灰到達時間、色指数、SiO2加重平均、密度、エラトステネス
+
+■ 3. 共通テスト特有の「ひっかけ・誤文作成ルール（6大パターン）」
+(1) 2要素×2要素（4択）または3要素の組合せ罠
+(2) 因果・方向・空間の逆転（台風の危険半円、高圧部と下降流、温帯低気圧断面の視点反転、基底礫岩の直上/直下）
+(3) 定義のすり替え・混同（リソスフェア/アセノスフェア vs 地殻/マントル、M vs 震度、前震 vs 余震、太陽定数、緊急地震速報、ホットスポット）
+(4) 「すべて」「比例する」「同一」などの論理飛躍
+(5) 単位・桁・スケールの罠（塩分35‰ vs 3.5%、宇宙史年代単位、海洋地殻5〜10km vs 大陸地殻30〜60km）
+(6) 反実仮想（思考実験）でのメカニズム検証（「もし太陽が暗ければハビタブルゾーンは」等）
+
+■ 4. 5軸バランス配分
+・固体地球・プレート／地史・化石・地層／大気・気象／海洋・気候変動／宇宙・太陽系
+
+■ 5. 第3層解説（具体→抽象）の厳守基準
+・問題の概要説明は一切書かず、「coreTakeaway（この単元で身につけるべき知識の型・本質）」と「metaPattern（本番の共テメタ・攻略の着眼点）」の2段構成で記す。`,
+      chemistry: makeTemplateBlueprint('化学基礎', SUBJECTS.chemistry.axes, '日常現象や生徒の実験レポートをリード文にし、滴定曲線・実験表・量的計算と反応式の関連を問う。'),
+      biology: makeTemplateBlueprint('生物基礎', SUBJECTS.biology.axes, '酸素解離曲線・血糖調節・免疫実験・バイオームなどのグラフや対照実験データから仮説検証させる。'),
+      physics: makeTemplateBlueprint('物理基礎', SUBJECTS.physics.axes, 'v-tグラフ・波の変位グラフ・熱量保存・回路表などを用い、グラフの面積や傾きから物理量を導かせる。'),
+      geography: makeTemplateBlueprint('地理', SUBJECTS.geography.axes, '雨温図や統計表（農産物・貿易・人口）をもとに、自然条件と人間活動の因果から地域を論理特定させる。'),
+      worldhistory: makeTemplateBlueprint('世界史', SUBJECTS.worldhistory.axes, '史料引用や地域横断の比較メモを用い、同時代比較・因果関係・時期ズレの正誤判定を中心に設計する。'),
+      japanhistory: makeTemplateBlueprint('日本史', SUBJECTS.japanhistory.axes, '古文書・法令などの史料引用（sourceQuote）や歴史メモを読み解き、時代背景・制度変遷を問う。'),
+      seikei: makeTemplateBlueprint('政治・経済', SUBJECTS.seikei.axes, '日本国憲法の条文引用やマクロ経済統計表（GDP・金利・為替・社会保障）から現代社会の課題を考察させる。'),
+      info: makeTemplateBlueprint('情報Ⅰ', SUBJECTS.info.axes, '共通テスト用プログラム表記（DNCL）のトレース・空欄補充、情報量計算、統計グラフ読解を中心に設計する。')
+    };
+
+    // =========================================================================
+    // 3. INITIAL QUESTIONS (EARTH: 7 QUESTIONS + 8 OTHER SUBJECTS: 1 EACH = 15)
+    // =========================================================================
+    const INITIAL_QUESTIONS = [
+      // ==================== 地学基礎 大問1（固体地球・地史：3問） ====================
+      {
+        id: 'earth_set1_q1',
+        subject: 'earth',
+        unit: '固体地球・プレート',
+        setId: 'set_earth_crust_strata',
+        setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: '日本の太平洋沿岸に位置するある岬では、海溝型の大地震が繰り返し発生している。次のグラフは、1930年に発生した大地震の前後における、この岬の地盤の上下方向の変動（1930年地震発生直前を基準値 0 cm とする）を示したものである。地震発生後の期間では、地盤は一定の速度でゆるやかに変動していた。',
+        chart: {
+          type: 'line',
+          title: 'ある岬における地盤の上下方向の変動（1930年地震前後）',
+          labels: ['1900', '1910', '1920', '1930(直前)', '1930(直後)', '1940', '1965', '1990', '2010'],
+          xLabel: '年',
+          yLabel: '上下方向の変動 (cm)',
+          datasets: [{
+            label: '地盤の高さ (cm)',
+            data: [30, 20, 10, 0, 150, 140, 115, 90, 70],
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+            tension: 0,
+            fill: false
+          }]
+        },
+        questionText: '1930年の地震時にこの岬の地盤は急激に [ ア ] した。また、図のような変動が繰り返され、変動が基準値（0 cm）に戻るたびに次の大地震が発生すると仮定すると、大地震の発生間隔は約 [ イ ] 年と推定される。[ ア ]・[ イ ] に入れる語と数値の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：隆起 ／ イ：150',
+          'ア：隆起 ／ イ：100',
+          'ア：沈降 ／ イ：150',
+          'ア：沈降 ／ イ：100'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '地震時に 0 cm から +150 cm へ急激に「隆起」し、その後 50 年間（1940→1990年）で 50 cm 沈降（年 1.0 cm）しているため、150 cm 沈降して 0 cm に戻る間隔は 150 年となる。',
+          optionsAnalysis: [
+            '①【○ 正解】正の方向への変動が「隆起」。1940年(+140cm)から1990年(+90cm)の傾きは 1.0 cm/年なので、150 ÷ 1.0 = 150年。',
+            '②【× 誤り】沈降速度の計算ミス。',
+            '③【× 誤り】海溝型地震では普段は海洋プレートに引きずられて「沈降」し、地震時の跳ね上がりで「隆起」する。逆転の罠。',
+            '④【× 誤り】変動の向き・間隔ともに誤り。'
+          ],
+          coreTakeaway: '海溝型地震（プレート境界の逆断層運動）に伴う地殻変動は、「普段：海洋プレートに引きずられてゆっくり沈降 → 地震時：反発して一気に隆起」というノコギリ波サイクルをグラフの形ごと押さえておくこと。',
+          metaPattern: '共通テストでは公式暗記ではなく、グラフの2点から「傾き（変化量÷経過時間）」を現場で計算させる問題が最頻出。目盛りの基準値（0cm）と読み取る2点の年数を必ず書き出してから割算しよう。',
+          calculation: '1) 1940年：+140 cm、1990年：+90 cm\n2) 沈降速度 ＝ (140 - 90) cm ÷ (1990 - 1940) 年 ＝ 50 ÷ 50 ＝ 1.0 cm/年\n3) 1930年地震直後の +150 cm が 0 cm に戻るまでの時間 ＝ 150 cm ÷ 1.0 cm/年 ＝ 150 年'
+        },
+        flagged: false
+      },
+      {
+        id: 'earth_set1_q2',
+        subject: 'earth',
+        unit: '固体地球・プレート',
+        setId: 'set_earth_crust_strata',
+        setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: 'この地域で発生したある地震について、2つの観測地点X・Yの地震計でP波とS波の到着時刻を記録したところ、下の表のようになった。なお、この地域におけるP波およびS波の伝わる速さはそれぞれ一定であるとする。',
+        table: {
+          headers: ['観測地点', 'P波の到着時刻', 'S波の到着時刻'],
+          rows: [
+            ['地点 X', '14時10分15秒', '14時10分19秒'],
+            ['地点 Y', '14時10分21秒', '14時10分29秒']
+          ]
+        },
+        questionText: '表のデータから求められる、この地震が発生した時刻として最も適当なものを次から一つ選べ。',
+        options: [
+          '14時10分09秒',
+          '14時10分11秒',
+          '14時10分07秒',
+          '14時10分13秒'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'graph'],
+        explanation: {
+          core: '初期微動継続時間は地点Xが4秒、地点Yが8秒で 1:2。よってP波到達所要時間も 1:2 となり、P波到着時刻の差6秒から地点Xの所要時間は6秒。発生時刻は 14:10:15 − 6秒 ＝ 14:10:09。',
+          optionsAnalysis: [
+            '①【○ 正解】地点X（所要6秒）でも地点Y（所要12秒）でも 14時10分09秒で検算が完全一致する。',
+            '②【× 誤り】P波到着時刻から初期微動継続時間（4秒）をそのまま引いてしまった典型的な誤答。',
+            '③【× 誤り】地点Yの初期微動継続時間（8秒）を地点Xから引いてしまった誤答。',
+            '④【× 誤り】比例計算の誤り。'
+          ],
+          coreTakeaway: 'P波・S波の速度が一定なら、「震源距離」「P波所要時間」「S波所要時間」「初期微動継続時間（S−P）」の4つはすべて完全に比例する。速度が与えられなくても2地点の比から発生時刻を逆算できる型を押さえよう。',
+          metaPattern: '共通テストでは「速度（km/s）を伏せたまま2地点の到着時刻から発生時刻を逆算させる」思考型が出題される。計算後に必ずもう片方の地点でも同じ発生時刻になるか検算すればケアレスミスをゼロにできる。',
+          calculation: '1) 初期微動継続時間：地点X ＝ 19 − 15 ＝ 4秒、地点Y ＝ 29 − 21 ＝ 8秒\n2) XとYの距離比 ＝ 4 : 8 ＝ 1 : 2 → P波の所要時間も t : 2t\n3) P波到着時刻の差：2t − t ＝ 21 − 15 ＝ 6秒 → t ＝ 6秒\n4) 地震発生時刻 ＝ 14時10分15秒 − 6秒 ＝ 14時10分09秒'
+        },
+        flagged: false
+      },
+      {
+        id: 'earth_set1_q3',
+        subject: 'earth',
+        unit: '地史・化石・地層',
+        setId: 'set_earth_crust_strata',
+        setTitle: 'ある沿岸地域の地殻変動と地層の記録',
+        leadText: 'この地域の離れた2つの露頭A・Bで地質調査を行い、各地層から産出した示準化石a〜eの状況を下の表にまとめた（○は産出あり、—は産出なし）。露頭Aでは下から地層1〜4が整合に重なっており、露頭Bでは下から地層P・Q・Rが重なり、地層Qと地層Rの間には不整合面が認められた。',
+        table: {
+          headers: ['露頭・地層（上ほど新しい）', '化石 a', '化石 b', '化石 c', '化石 d', '化石 e'],
+          rows: [
+            ['露頭A：地層4（最上位）', '—', '—', '—', '○', '○'],
+            ['露頭A：地層3', '—', '—', '○', '○', '—'],
+            ['露頭A：地層2', '—', '○', '○', '—', '—'],
+            ['露頭A：地層1（最下位）', '○', '○', '—', '—', '—'],
+            ['露頭B：地層R（不整合の上）', '—', '—', '—', '○', '○'],
+            ['露頭B：地層Q（不整合の下）', '—', '○', '○', '—', '—'],
+            ['露頭B：地層P（最下位）', '○', '○', '—', '—', '—']
+          ]
+        },
+        questionText: '示準化石の産出状況から判断して、露頭Aの地層2と同時代に堆積したとみなせる露頭Bの地層と、露頭Bに欠如している（認められない）露頭Aの地層の組合せとして最も適当なものを選べ。',
+        options: [
+          '地層2と対比：地層Q ／ 露頭Bに欠如：地層3',
+          '地層2と対比：地層Q ／ 露頭Bに欠如：地層1',
+          '地層2と対比：地層P ／ 露頭Bに欠如：地層3',
+          '地層2と対比：地層R ／ 露頭Bに欠如：地層4'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'graph'],
+        explanation: {
+          core: '化石の組合せを照合すると、地層1＝P（a・b）、地層2＝Q（b・c）、地層4＝R（d・e）が対応し、地層3（c・d）に相当する地層が露頭Bの不整合面で欠如している。',
+          optionsAnalysis: [
+            '①【○ 正解】地層2と地層Qはともに「化石bと化石c」が産出するため同時代。不整合面（QとRの間）に挟まれるはずの地層3が露頭Bにはない。',
+            '②【× 誤り】地層1（a・b）は露頭Bの地層Pとして存在している。',
+            '③【× 誤り】地層Pは地層1に対応する。',
+            '④【× 誤り】地層Rは地層4に対応する。'
+          ],
+          coreTakeaway: '示準化石による地層対比の鉄則は「複数の化石の共存パターンで時代をピンポイントに絞る」こと。不整合面とは「隆起・侵食によってある時代の地層が失われた時間的ギャップ」であることを結びつけよう。',
+          metaPattern: '共通テストでは2露頭の対比表から「同時代の層」と「不整合で欠如した層」をセットで問うパズルが定番。応用罠として「同時代に対比できた＝堆積環境も同じ」という論理飛躍の誤文もよく出るので注意。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 地学基礎 大問2（大気・海洋・宇宙：4問） ====================
+      {
+        id: 'earth_set2_q1',
+        subject: 'earth',
+        unit: '宇宙・太陽系',
+        setId: 'set_earth_energy_ocean',
+        setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '高校生のカエデさんは、地球型惑星の平均表面温度について調べ、先生に質問した。',
+        sourceQuote: {
+          title: '会話メモ：惑星の表面温度とアルベド',
+          body: 'カエデ：「グラフを見ると、金星は太陽からの距離とアルベド（反射率）だけで計算した『温室効果なし理論温度』では、太陽から遠い地球より低くなっていますね。」\n先生：「それは、金星が厚い雲に覆われていて、太陽放射を反射する割合（アルベド）が地球より [ ア ] からですよ。ただ実際は、濃い二酸化炭素大気の強い温室効果で460℃もの高温になっています。」'
+        },
+        chart: {
+          type: 'scatter',
+          title: '地球型惑星の太陽からの距離と平均表面温度（実測 vs 温室効果なし理論値）',
+          xLabel: '太陽からの平均距離 (天文単位: AU)',
+          yLabel: '平均表面温度 (℃)',
+          datasets: [
+            {
+              label: '実際の平均表面温度 (℃)',
+              data: [{ x: 0.39, y: 167 }, { x: 0.72, y: 464 }, { x: 1.00, y: 15 }, { x: 1.52, y: -63 }],
+              backgroundColor: '#dc2626',
+              borderColor: '#dc2626',
+              pointRadius: 7
+            },
+            {
+              label: '温室効果なし理論温度 (℃)',
+              data: [{ x: 0.39, y: 167 }, { x: 0.72, y: -46 }, { x: 1.00, y: -18 }, { x: 1.52, y: -65 }],
+              backgroundColor: '#2563eb',
+              borderColor: '#2563eb',
+              pointRadius: 6,
+              pointStyle: 'rect'
+            }
+          ]
+        },
+        questionText: '会話文中の [ ア ] に入れる語と、温室効果で惑星大気がおもに吸収する放射の種類の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：高い ／ 吸収する放射：惑星からの赤外線（地球放射）',
+          'ア：高い ／ 吸収する放射：太陽からの紫外線',
+          'ア：低い ／ 吸収する放射：惑星からの赤外線（地球放射）',
+          'ア：低い ／ 吸収する放射：太陽からの紫外線'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '金星は厚い雲によりアルベド（反射率）が地球より高いため、温室効果がなければ地球より低温になる。また温室効果は大気が惑星表面からの赤外放射（地球放射）を吸収することで生じる。',
+          optionsAnalysis: [
+            '①【○ 正解】アルベドが高い＝太陽光を多く跳ね返すため理論温度が下がる。温室効果ガスは赤外線を吸収する。',
+            '②【× 誤り】太陽からの紫外線を吸収するのは成層圏のオゾン層であり、温室効果の主因ではない。',
+            '③【× 誤り】アルベドが低いと太陽光を多く吸収して理論温度が上がるためグラフと矛盾する。',
+            '④【× 誤り】両方とも誤り。'
+          ],
+          coreTakeaway: '惑星の平均表面温度は「①太陽からの距離」「②アルベド（反射率：高いほど低温）」「③温室効果（大気が赤外放射を吸収して高温）」の3要因を切り分けて理解すること。',
+          metaPattern: '共通テストでは「太陽放射（可視光中心）」と「地球放射（赤外線）」を入れ替える誤文が超頻出。電磁波の種類を毎回チェックする癖をつけよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+      {
+        id: 'earth_set2_q2',
+        subject: 'earth',
+        unit: '海洋・気候変動',
+        setId: 'set_earth_energy_ocean',
+        setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '海洋の表層では大気から酸素が供給されて飽和に近いが、深層では酸素の供給がなく、有機物の分解によって時間とともに徐々に酸素が消費されていく。下のグラフは、深層循環（コンベアベルト）の経路上に位置する3つの海域（北大西洋高緯度・インド洋・北太平洋高緯度）における酸素飽和度の鉛直分布である。',
+        chart: {
+          type: 'line',
+          title: '3つの海域（A〜C）における深さごとの酸素飽和度 (%)',
+          labels: ['0m (表層)', '500m', '1000m', '2000m', '3000m', '4000m (深層)'],
+          xLabel: '水深 (m)',
+          yLabel: '酸素飽和度 (%)',
+          datasets: [
+            { label: '海域 A', data: [100, 88, 76, 82, 81, 80], borderColor: '#0284c7', tension: 0.3, fill: false },
+            { label: '海域 B', data: [100, 80, 62, 58, 62, 65], borderColor: '#d97706', tension: 0.3, fill: false },
+            { label: '海域 C', data: [100, 42, 12, 22, 36, 44], borderColor: '#e11d48', tension: 0.3, fill: false }
+          ]
+        },
+        questionText: '深層水が沈み込む出発点に近い「北大西洋高緯度」と、長い時間をかけて到達する「北太平洋高緯度」に対応する海域、および温暖化で高緯度の氷床が融解した際の海面付近の塩分変化の組合せとして最も適当なものを選べ。',
+        options: [
+          '北大西洋高緯度：海域A ／ 北太平洋高緯度：海域C ／ 塩分：低くなり沈み込みが弱まる',
+          '北大西洋高緯度：海域A ／ 北太平洋高緯度：海域C ／ 塩分：高くなり沈み込みが強まる',
+          '北大西洋高緯度：海域C ／ 北太平洋高緯度：海域A ／ 塩分：低くなり沈み込みが弱まる',
+          '北大西洋高緯度：海域C ／ 北太平洋高緯度：海域A ／ 塩分：高くなり沈み込みが強まる'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '深層水は北大西洋高緯度で沈み込んだ直後が最も酸素飽和度が高く（海域A）、約1000〜2000年かけて北太平洋へ到達する間に酸素が消費されて最も低くなる（海域C）。氷床（淡水）の融解は塩分と密度を下げ、沈み込みを弱める。',
+          optionsAnalysis: [
+            '①【○ 正解】沈み込み直後＝酸素豊富（海域A）、終点側＝酸素消費済み（海域C）。氷床は真水なので融けると塩分低下→密度低下→沈み込み抑制。',
+            '②【× 誤り】海氷の「生成」なら塩分上昇だが、氷床の「融解」は真水が加わるため塩分が低下する。',
+            '③【× 誤り】海域AとCの対応が逆転している。',
+            '④【× 誤り】海域対応・塩分変化ともに誤り。'
+          ],
+          coreTakeaway: '海洋深層循環は「グリーンランド沖・南極周辺で低温＆高塩分により高密度化 → 深層へ沈降 → 大西洋→インド洋→太平洋へ約1000〜2000年かけて移動」という1本のストーリーで押さえよう。',
+          metaPattern: '共通テストでは「凍結＝塩分↑・密度↑」「融解・降水増＝塩分↓・密度↓」の因果を、酸素飽和度グラフや温暖化シナリオと絡めて問うのが最新トレンド。',
+          calculation: null
+        },
+        flagged: false
+      },
+      {
+        id: 'earth_set2_q3',
+        subject: 'earth',
+        unit: '海洋・気候変動',
+        setId: 'set_earth_energy_ocean',
+        setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '海底ケーブルに接続された水圧センサーを用いると、沖合で発生した津波を沿岸に到達する前に検知できる。沿岸の都市Bから水平距離 90 km 離れた沖合に観測点Aがあり、この間の海の水深は一様に 1000 m であるとする。ただし、水深 h [m] の海域における津波の伝わる速さ v [m/s] は v = √(10h) で表されるものとする。',
+        questionText: '観測点Aのさらに沖合で津波が発生し、観測点Aを通過してまっすぐ都市Bへ向かうとき、観測点Aで津波を検知してから都市Bに津波が到達するまでの猶予時間はおよそ何分か。',
+        options: [
+          '15 分',
+          '10 分',
+          '25 分',
+          '5 分'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'knowledge'],
+        explanation: {
+          core: '水深 h = 1000 m より津波の速さは v = √(10×1000) = 100 m/s。距離 90 km = 90,000 m を割ると 900 秒 ＝ 15 分となる。',
+          optionsAnalysis: [
+            '①【○ 正解】90,000 m ÷ 100 m/s = 900 秒 = 15 分。',
+            '②【× 誤り】秒から分への換算ミスや距離の取り違え。',
+            '③【× 誤り】計算ミス。',
+            '④【× 誤り】計算ミス。'
+          ],
+          coreTakeaway: '津波の速さは水深だけで決まり（v = √(gh) ≒ √(10h)）、深い外洋ではジェット機並みに速く、浅い沿岸に近づくほど遅くなって波高が高くなる。',
+          metaPattern: '共通テストの現場立式計算で最も多い失点は「km と m」「秒 と 分」の単位換算ミス。必ず最初に距離を m に直してから割り、最後に 60 で割って分にする手順を固定しよう。',
+          calculation: '1) 津波の速さ v ＝ √(10 × 1000) ＝ √10000 ＝ 100 m/s\n2) 距離 ＝ 90 km ＝ 90,000 m\n3) 所要時間 ＝ 90,000 ÷ 100 ＝ 900 秒\n4) 分に換算 ＝ 900 ÷ 60 ＝ 15 分'
+        },
+        flagged: false
+      },
+      {
+        id: 'earth_set2_q4',
+        subject: 'earth',
+        unit: '宇宙・太陽系',
+        setId: 'set_earth_energy_ocean',
+        setTitle: '地球のエネルギー収支と海洋・宇宙システム',
+        leadText: '太陽・地球・月の現在の条件がもし異なっていたらどのような現象が起きるかを考えることで、天体現象の仕組みをより深く理解できる。',
+        questionText: '太陽・地球・月の状況が現在と異なると仮定した場合の記述として、誤っているものを次から一つ選べ。',
+        options: [
+          'もし地球の自転の向きはそのままで、公転の向きだけが現在の逆になると、地球上で太陽は西から昇って東に沈むようになる。',
+          'もし月が地球から現在の2倍の距離に遠ざかると、月の見かけの大きさが小さくなり、地球上で皆既日食は起きなくなる。',
+          'もし太陽の明るさ（光度）が現在より暗くなると、表面に液体の水が存在できるハビタブルゾーンは現在の位置より太陽に近づく。',
+          'もし地球から太陽までの平均距離が現在より短くなると、地球の大気上端が受け取る太陽定数は現在より大きくなる。'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'trap'],
+        explanation: {
+          core: '太陽が東から昇り西に沈む日周運動の原因は「地球の自転」であるため、公転の向きだけが逆になっても太陽は変わらず東から昇り西に沈む。',
+          optionsAnalysis: [
+            '①【× 誤り・正解選択肢】日周運動は地球の自転（西→東）による現象。公転の向きが逆になっても、太陽の昇り沈みの向きは変わらない。',
+            '②【○ 正しい】月が2倍遠ざかると見かけの直径が半分になり、太陽を完全に隠せなくなるため皆既日食は起きない（金環日食になる）。',
+            '③【○ 正しい】太陽が暗くなると同じ温度を保つには太陽に近づく必要があるため、ハビタブルゾーンは内側へ移る。',
+            '④【○ 正しい】太陽に近づくほど単位面積あたりの放射エネルギー（太陽定数）は増加する。'
+          ],
+          coreTakeaway: '天体現象は「何が直接の原因か（自転 vs 公転 vs 距離 vs 光度）」を1対1で切り分けて理解しておくことが重要。',
+          metaPattern: '新課程の共通テストで急増している「反実仮想（もし〜なら）」問題。暗記で解こうとせず、「日周運動＝自転」「焚き火が弱くなったら近づく＝ハビタブルゾーン」のように物理的イメージに翻訳して検証しよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 化学基礎（サンプル1問：滴定曲線グラフ） ====================
+      {
+        id: 'chem_sample_01',
+        subject: 'chemistry',
+        unit: '酸と塩基・中和',
+        setId: 'set_chem_titration',
+        setTitle: '中和滴定曲線と指示薬の選択',
+        leadText: '濃度不明の酢酸（CH<sub>3</sub>COOH）水溶液 10.0 mL に、0.10 mol/L の水酸化ナトリウム（NaOH）水溶液を滴下したときの pH 変化を下のグラフに示す。',
+        chart: {
+          type: 'line',
+          title: '酢酸水溶液の中和滴定曲線',
+          labels: ['0', '2', '4', '6', '8', '9.5', '10.0', '10.5', '12', '15'],
+          xLabel: 'NaOH水溶液の滴下量 (mL)',
+          yLabel: 'pH',
+          datasets: [{
+            label: 'pH',
+            data: [2.9, 4.1, 4.5, 4.9, 5.4, 6.1, 8.7, 11.4, 12.0, 12.3],
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.1)',
+            tension: 0.25,
+            fill: false
+          }]
+        },
+        questionText: 'この中和滴定の終点（中和点）を判定するのに最も適した指示薬と、中和点での水溶液の液性の組合せとして正しいものを選べ。',
+        options: [
+          'フェノールフタレイン ／ 塩基性',
+          'メチルオレンジ ／ 酸性',
+          'フェノールフタレイン ／ 中性',
+          'メチルオレンジ ／ 塩基性'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'knowledge'],
+        explanation: {
+          core: '弱酸（酢酸）と強塩基（NaOH）の中和点では塩の加水分解により液性が塩基性（pH ≒ 8.7）となるため、変色域が塩基性側にあるフェノールフタレインを用いる。',
+          optionsAnalysis: [
+            '①【○ 正解】pHジャンプが約7〜11の塩基性側で起きるため、フェノールフタレイン（変色域 pH 8.0〜9.8）が最適。',
+            '②【× 誤り】メチルオレンジ（変色域 pH 3.1〜4.4）は強酸×弱塩基の滴定に用いる。',
+            '③【× 誤り】「中和点＝必ず中性（pH 7）」という典型的な誤認。',
+            '④【× 誤り】液性は塩基性だが、指示薬の選択が誤り。'
+          ],
+          coreTakeaway: '中和滴定は「酸・塩基の強弱 → 生じる塩の液性 → pHジャンプの位置 → 指示薬」の1本道で決まる。弱酸＋強塩基＝塩基性（フェノールフタレイン）、強酸＋弱塩基＝酸性（メチルオレンジ）。',
+          metaPattern: '共通テストでは「中和＝pH 7」という思い込みを突く選択肢が定番。グラフの急変部（垂直部分）の中央が pH 7 より上か下かを必ず目視で確認しよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 生物基礎（サンプル1問：酸素解離曲線グラフ） ====================
+      {
+        id: 'bio_sample_01',
+        subject: 'biology',
+        unit: '体内環境と恒常性',
+        setId: 'set_bio_oxygen',
+        setTitle: 'ヘモグロビンの酸素解離曲線と酸素運搬',
+        leadText: '下のグラフは、二酸化炭素濃度（相対値）が 40（肺胞付近の条件）と 60（組織付近の条件）における、酸素濃度と酸素ヘモグロビンの割合（％）の関係を示したものである。',
+        chart: {
+          type: 'line',
+          title: '酸素解離曲線（CO2濃度 40 vs 60）',
+          labels: ['0', '10', '20', '30', '40', '60', '80', '100'],
+          xLabel: '酸素濃度（相対値）',
+          yLabel: '酸素ヘモグロビンの割合 (%)',
+          datasets: [
+            { label: 'CO2濃度 40（肺胞）', data: [0, 15, 40, 65, 80, 92, 95, 96], borderColor: '#16a34a', tension: 0.35, fill: false },
+            { label: 'CO2濃度 60（組織）', data: [0, 8, 22, 42, 60, 82, 90, 94], borderColor: '#dc2626', tension: 0.35, fill: false }
+          ]
+        },
+        questionText: '肺胞（酸素濃度 100・CO<sub>2</sub>濃度 40）で酸素と結合した酸素ヘモグロビンのうち、組織（酸素濃度 30・CO<sub>2</sub>濃度 60）で酸素を解離する割合は、肺胞での酸素ヘモグロビン量に対しておよそ何％か。',
+        options: [
+          '約 56 %',
+          '約 42 %',
+          '約 32 %',
+          '約 80 %'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '肺胞では 96 %、組織では 42 % が酸素ヘモグロビンなので、解離した分は 96 − 42 ＝ 54 %。これを肺胞の 96 % で割ると 54 ÷ 96 ≒ 56 % となる。',
+          optionsAnalysis: [
+            '①【○ 正解】(96 − 42) ÷ 96 × 100 ＝ 56.25 ≒ 56 %。',
+            '②【× 誤り】組織に残っている酸素ヘモグロビンの割合（42%）をそのまま選んでしまった誤答。',
+            '③【× 誤り】同じ曲線（CO2濃度40）だけで 96 − 65 を計算してしまった誤答。',
+            '④【× 誤り】計算の分母・分子の取り違え。'
+          ],
+          coreTakeaway: '酸素解離曲線は「CO<sub>2</sub>濃度が高い（組織）ほど曲線が右下にずれ、酸素を離しやすくなる（ボーア効果）」という生理的意義と、解離率＝（肺胞％−組織％）÷肺胞％ の立式をセットで押さえること。',
+          metaPattern: '共通テスト生物基礎では「全ヘモグロビンに対する割合（差そのまま：54%）」を聞いているのか、「肺胞の酸素ヘモグロビンに対する割合（÷96%）」を聞いているのかの分母トラップが超定番。問題文の「〜に対して」に必ず下線を引こう。',
+          calculation: '1) 肺胞（O2=100, CO2=40）：96 %\n2) 組織（O2=30, CO2=60）：42 %\n3) 解離した量：96 − 42 ＝ 54 %\n4) 肺胞の酸素ヘモグロビンに対する割合：(54 ÷ 96) × 100 ＝ 56.25 % ≒ 56 %'
+        },
+        flagged: false
+      },
+
+      // ==================== 物理基礎（サンプル1問：v-tグラフ＆仕事計算） ====================
+      {
+        id: 'phys_sample_01',
+        subject: 'physics',
+        unit: '仕事とエネルギー',
+        setId: 'set_phys_vt_work',
+        setTitle: 'v-tグラフと力学的エネルギー',
+        leadText: 'なめらかな水平面上に静止している質量 2.0 kg の物体に、水平方向に一定の力 F を加えて引いたところ、物体の速度 v は下のグラフのように時間 t とともに変化した。',
+        chart: {
+          type: 'line',
+          title: '物体の速度 v と時間 t の関係（v-tグラフ）',
+          labels: ['0', '1.0', '2.0', '3.0', '4.0'],
+          xLabel: '時間 t (s)',
+          yLabel: '速度 v (m/s)',
+          datasets: [{
+            label: '速度 v (m/s)',
+            data: [0, 1.5, 3.0, 4.5, 6.0],
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            tension: 0,
+            fill: true
+          }]
+        },
+        questionText: '時刻 t = 0 s から t = 4.0 s までの間に、力 F がこの物体にした仕事は何 J か。',
+        options: [
+          '36 J',
+          '18 J',
+          '12 J',
+          '72 J'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '仕事と運動エネルギーの関係より、力 F がした仕事 W は運動エネルギーの変化量 ΔK ＝ (1/2)mv² ＝ (1/2)×2.0×6.0² ＝ 36 J に等しい（F×x ＝ 3.0 N × 12 m ＝ 36 J でも一致）。',
+          optionsAnalysis: [
+            '①【○ 正解】W = (1/2) × 2.0 × 6.0² = 36 J。',
+            '②【× 誤り】質量 2.0 kg を掛け忘れた値。',
+            '③【× 誤り】移動距離 12 m（グラフの面積）をそのまま仕事としてしまった誤答。',
+            '④【× 誤り】運動エネルギーの 1/2 を掛け忘れた値。'
+          ],
+          coreTakeaway: 'v-tグラフでは「傾き＝加速度 a」「面積＝移動距離 x」が瞬時に読み取れる。さらに「合力の仕事 W ＝ 運動エネルギーの変化 ΔK」を使えば、力や距離を経由せず一発で検算できる二刀流を身につけよう。',
+          metaPattern: '共通テスト物理基礎では、グラフの傾き・面積の読み取りと、エネルギー保存・仕事の原理を結びつける問題が王道。別解（F×x と ΔK）の2ルートで検算すると計算ミスが激減する。',
+          calculation: '【解法1：運動エネルギー】\nW ＝ (1/2)mv² − 0 ＝ (1/2) × 2.0 × 6.0² ＝ 36 J\n\n【解法2：v-tグラフから F×x】\n加速度 a ＝ 6.0 ÷ 4.0 ＝ 1.5 m/s² → 力 F ＝ ma ＝ 2.0 × 1.5 ＝ 3.0 N\n移動距離 x ＝ (4.0 × 6.0) ÷ 2 ＝ 12 m → W ＝ 3.0 × 12 ＝ 36 J'
+        },
+        flagged: false
+      },
+
+      // ==================== 地理（サンプル1問：雨温図複合グラフ） ====================
+      {
+        id: 'geo_sample_01',
+        subject: 'geography',
+        unit: '自然環境・気候',
+        setId: 'set_geo_climate',
+        setTitle: '雨温図から読み解く気候区分と農業',
+        leadText: '下のグラフは、ある都市の月別平均気温（折れ線）と月別降水量（棒）を示した雨温図である。',
+        chart: {
+          type: 'bar',
+          title: '都市Xの雨温図（気温℃・降水量mm）',
+          labels: ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'],
+          xLabel: '月',
+          yLabel: '降水量 (mm)',
+          y1Label: '気温 (℃)',
+          datasets: [
+            { type: 'line', label: '平均気温 (℃)', data: [9, 10, 12, 15, 19, 23, 26, 26, 22, 18, 13, 10], borderColor: '#dc2626', backgroundColor: '#dc2626', yAxisID: 'y1', tension: 0.3 },
+            { type: 'bar', label: '降水量 (mm)', data: [85, 75, 65, 60, 45, 25, 15, 20, 65, 110, 115, 95], backgroundColor: 'rgba(37, 99, 235, 0.55)', yAxisID: 'y' }
+          ]
+        },
+        questionText: '都市Xの気候区分と、この気候帯で伝統的に営まれる代表的な農業形態の組合せとして最も適当なものを選べ。',
+        options: [
+          '地中海性気候（Cs） ／ オリーブやブドウを栽培する耐乾性樹木農業',
+          '西岸海洋性気候（Cfb） ／ 穀物栽培と家畜飼育を組み合わせた混合農業',
+          '温暖冬季小雨気候（Cw） ／ 雨季の降水を利用した稲作中心の農業',
+          'ステップ気候（BS） ／ 企業的な大規模小麦栽培と放牧'
+        ],
+        correctIndex: 0,
+        skills: ['graph', 'thinking'],
+        explanation: {
+          core: '北半球の夏（6〜8月）に高温かつ降水量が極端に少ない「夏乾冬雨」のパターンは、地中海性気候（Cs）の決定的な特徴である。',
+          optionsAnalysis: [
+            '①【○ 正解】夏に亜熱帯高圧帯に覆われて乾燥するため、乾燥に強いオリーブ・ブドウなどの樹木農業が発達する。',
+            '②【× 誤り】西岸海洋性気候（Cfb）は年間を通じて均等に降水があり、夏の乾季はない。',
+            '③【× 誤り】温暖冬季小雨気候（Cw）は「冬に乾燥・夏に多雨」で真逆。',
+            '④【× 誤り】年間降水量が700mmを超えており乾燥帯（BS）ではない。'
+          ],
+          coreTakeaway: '気候単元は「大気大循環（亜熱帯高圧帯・偏西風・モンスーン）の季節移動」から雨温図の形を論理的に導けるようにすると、農業・植生・住居まで芋づる式に解ける。',
+          metaPattern: '共通テストの雨温図問題では「①気温の山が7月か1月か（南北半球）」「②最寒月気温」「③降水量の季節偏り」の3ステップで機械的に判定しよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 世界史（サンプル1問：同時代比較） ====================
+      {
+        id: 'wh_sample_01',
+        subject: 'worldhistory',
+        unit: 'アメリカ史',
+        setId: 'set_wh_atlantic',
+        setTitle: '18世紀末の大西洋革命と立憲主義',
+        leadText: '18世紀後半、北米植民地での独立運動はヨーロッパの啓蒙思想の影響を受けつつ、フランス革命やラテンアメリカ独立へと波及した。',
+        questionText: 'アメリカ独立革命の過程と合衆国憲法に関する記述として、正しいものを一つ選べ。',
+        options: [
+          '1776年の独立宣言はジェファソンらが起草し、ロックの社会契約説に基づく革命権を明記した。',
+          '1783年のパリ条約では、イギリスだけでなくスペインもアメリカ合衆国の独立を承認し、ルイジアナを割譲した。',
+          '1787年に制定された合衆国憲法は、中央政府の権限を弱めるために連邦制を廃止し、州の完全な独立を認めた。',
+          '独立戦争において、フランスはイギリスとの同盟関係を重視し、一貫して植民地側への支援を拒否した。'
+        ],
+        correctIndex: 0,
+        skills: ['knowledge', 'trap'],
+        explanation: {
+          core: '1776年のアメリカ独立宣言はジェファソンらが起草し、ロックの自然権・革命権（抵抗権）思想を明文化した。',
+          optionsAnalysis: [
+            '①【○ 正解】起草者（ジェファソン）と背景思想（ロック）が正確に一致する。',
+            '②【× 誤り】ルイジアナ買収は1803年にフランス（ナポレオン）から購入した出来事であり、1783年パリ条約ではない。',
+            '③【× 誤り】合衆国憲法は中央政府の権限を強めた「連邦制」と「三権分立」を採用した。',
+            '④【× 誤り】フランスはイギリスへの対抗から植民地側を支援し、これがフランス財政破綻の一因となった。'
+          ],
+          coreTakeaway: 'アメリカ近現代史は「①独立革命（1776〜1787）→ ②領土拡大（1803ルイジアナ買収〜）→ ③南北戦争（1861〜65）」の3本柱で整理すると時期ズレに強くなる。',
+          metaPattern: '共通テスト世界史の定番罠は「20〜30年の時期ズレ」と「制度の方向性の逆転（強化⇔弱体化）」。選択肢を読む際は必ず「年号・時期」と「強化か弱体化か」をチェックしよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 日本史（サンプル1問：史料引用ブロック＋時代判定） ====================
+      {
+        id: 'jh_sample_01',
+        subject: 'japanhistory',
+        unit: 'テーマ史・史料読解',
+        setId: 'set_jh_law_source',
+        setTitle: '中世・近世の法典と支配体制の変遷',
+        leadText: '次の史料は、日本の歴史上ある時期に制定された法令の一部である。これを読んで後の問いに答えよ。',
+        sourceQuote: {
+          title: '史料：ある武家法令の条文（現代語訳・抜粋）',
+          body: '「一、諸国の守護・地頭が、年貢を抑留し、あるいは先例に背いて新儀の課役をかけることは固く禁ずる。幕府の裁判は、頼朝公以来の『道理』と武家社会の慣習（先例）に基づいて公平に行うものとする。」'
+        },
+        questionText: 'この史料の背景となっている法典の名称と、それが制定された時期の執権の組合せとして最も適当なものを選べ。',
+        options: [
+          '御成敗式目（貞永式目） ／ 北条泰時',
+          '建武式目 ／ 足利尊氏',
+          '武家諸法度 ／ 徳川家康',
+          '分国法（塵芥集） ／ 伊達稙宗'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'knowledge'],
+        explanation: {
+          core: '「頼朝公以来の先例」「道理」「守護・地頭」というキーワードから、1232年に鎌倉幕府3代執権・北条泰時が制定した御成敗式目（貞永式目）と判断できる。',
+          optionsAnalysis: [
+            '①【○ 正解】承久の乱後に増加した御家人間の所領争いを公平に裁くため、武家社会の慣習と道理を51か条にまとめた。',
+            '②【× 誤り】建武式目は室町幕府の施政方針であり、執権ではなく足利尊氏が制定。',
+            '③【× 誤り】武家諸法度は江戸幕府が大名統制のために制定した法令。',
+            '④【× 誤り】分国法は戦国大名が自領内を支配するために制定した法典。'
+          ],
+          coreTakeaway: '日本史の史料読解は、全文を現代語訳しようとせず「固有の役職名（守護・地頭・大名）」「基準となる概念（道理・公儀・律令）」という時代を絞るキーワードを抜き出す型が最速。',
+          metaPattern: '共通テスト日本史では未見史料や現代語訳史料が出るが、必ず「時代を一意に特定できるヒント語」が埋め込まれている。設問の人物・制度と史料中のキーワードを1対1で照合しよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 政治・経済（サンプル1問：憲法条文＋経済指標表） ====================
+      {
+        id: 'sk_sample_01',
+        subject: 'seikei',
+        unit: '経済の仕組み・金融財政',
+        setId: 'set_sk_monetary_policy',
+        setTitle: '中央銀行の金融政策とマクロ経済指標',
+        leadText: '景気の過熱（インフレーション）や停滞（デフレーション）を調整するため、日本銀行は公開市場操作（オペレーション）などの金融政策を行っている。下の表は、ある国の景気局面と日本銀行の対応を比較したメモである。',
+        sourceQuote: {
+          title: '日本銀行法 第2条（抜粋）',
+          body: '「日本銀行は、通貨及び金融の調節を行うに当たっては、物価の安定を図ることを通じて国民経済の健全な発展に資することをもって、その理念とする。」'
+        },
+        table: {
+          headers: ['景気局面', '公開市場操作（国債）', '市中の通貨供給量（マネーストック）', '市場金利の方向'],
+          rows: [
+            ['不況（デフレ対策）', '[ ア ]', '増加する', '[ イ ]'],
+            ['過熱（インフレ対策）', '売りオペレーション', '減少する', '上昇する']
+          ]
+        },
+        questionText: '表中の [ ア ]・[ イ ] に入れる語句の組合せとして最も適当なものを選べ。',
+        options: [
+          'ア：買いオペレーション ／ イ：低下する',
+          'ア：買いオペレーション ／ イ：上昇する',
+          'ア：売りオペレーション ／ イ：低下する',
+          'ア：売りオペレーション ／ イ：上昇する'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'knowledge'],
+        explanation: {
+          core: '不況（デフレ）時は、日本銀行が市中銀行から国債を「買う（買いオペ）」ことで市場にお金を流し（通貨供給量増）、市場金利を「低下」させて企業の投資や消費を促す。',
+          optionsAnalysis: [
+            '①【○ 正解】買いオペ → 市場に資金供給 → 金利低下 → 景気刺激、という金融緩和の王道ルート。',
+            '②【× 誤り】資金が豊富になると金利は下がる（上昇は逆）。',
+            '③【× 誤り】売りオペは市中から資金を吸収する金融引き締め策。',
+            '④【× 誤り】両方ともインフレ対策（金融引き締め）の記述。'
+          ],
+          coreTakeaway: '公開市場操作は「主語＝日本銀行」で覚えるのが鉄則。日銀が国債を『買う』→ 代金（お金）が市場に出ていく → お金が余る → 金利が下がる（金融緩和）。',
+          metaPattern: '共通テスト政治・経済の金融問題では、主語を市中銀行と混同させて「買いオペ・売りオペ」を逆転させる罠が頻出。毎回「日銀が買う＝お金を払う＝市場にお金が増える」と3秒で検算しよう。',
+          calculation: null
+        },
+        flagged: false
+      },
+
+      // ==================== 情報Ⅰ（サンプル1問：DNCL疑似言語コード＋トレース） ====================
+      {
+        id: 'info_sample_01',
+        subject: 'info',
+        unit: 'プログラミング（DNCL）',
+        setId: 'set_info_dncl',
+        setTitle: '配列の最大値探索アルゴリズム（DNCL）',
+        leadText: '次のプログラムは、5つの整数が格納された配列 Data（添字は 0 から始まる）の中から最大値を見つけ出し、その値と添字を表示する共通テスト用プログラム表記（DNCL）である。',
+        code: `Data = [42, 78, 65, 91, 83]
+max_val = Data[0]
+max_idx = 0
+i を 1 から 4 まで 1 ずつ増やしながら繰り返す：
+    もし Data[i] > max_val ならば：
+        max_val = [ 空欄ア ]
+        max_idx = [ 空欄イ ]
+表示する("最大値:", max_val, "位置:", max_idx)`,
+        questionText: 'プログラムが正しく動作するように [ 空欄ア ] と [ 空欄イ ] に入れる式の組合せとして最も適当なものを一つ選べ。',
+        options: [
+          '空欄ア：Data[i] ／ 空欄イ：i',
+          '空欄ア：i ／ 空欄イ：Data[i]',
+          '空欄ア：Data[i] ／ 空欄イ：max_idx + 1',
+          '空欄ア：max_val + Data[i] ／ 空欄イ：i'
+        ],
+        correctIndex: 0,
+        skills: ['thinking', 'graph'],
+        explanation: {
+          core: '現在の最大値 max_val より大きい要素 Data[i] が見つかったとき、値 Data[i] を max_val に、その位置である添字 i を max_idx に代入する。',
+          optionsAnalysis: [
+            '①【○ 正解】配列の要素値（Data[i]）と添字（i）の役割が正しく対応している。',
+            '②【× 誤り】値と添字（インデックス）が逆になっている。',
+            '③【× 誤り】max_idx + 1 では「更新回数」になってしまい、実際の位置（添字3）と一致しない。',
+            '④【× 誤り】加算してしまうと合計計算になり、最大値探索として機能しない。'
+          ],
+          coreTakeaway: 'DNCLプログラミングの基本アルゴリズムでは、常に「配列の中身の値（Data[i]）」と「配列の番地・添字（i）」の2つを厳密に区別する型を身につけることが最優先。',
+          metaPattern: '共通テストの情報Ⅰでは「具体的な小さい配列で変数の変化を手書きトレースさせる」ことで差がつく。問題文の「添字は0始まりか1始まりか」を最初に確認しよう。',
+          calculation: '【変数トレース表】\n初期：max_val = 42, max_idx = 0\ni = 1 (Data[1]=78)：78 > 42 真 → max_val = 78, max_idx = 1\ni = 2 (Data[2]=65)：65 > 78 偽 → 変化なし\ni = 3 (Data[3]=91)：91 > 78 真 → max_val = 91, max_idx = 3\ni = 4 (Data[4]=83)：83 > 91 偽 → 変化なし\n最終出力：最大値: 91 位置: 3'
+        },
+        flagged: false
+      }
+    ];
+
+    // =========================================================================
+    // 4. INITIAL SAMPLE TEXTBOOK
+    // =========================================================================
+    const INITIAL_TEXTBOOKS = [
+      {
+        id: 'tb_sample_earth_fossils',
+        subject: 'earth',
+        unit: '地史・化石・地層',
+        title: '地史と示準化石・示相化石の完全整理',
+        createdAt: '2026-12-14',
+        isSample: true,
+        story: '地層の重なりは、地球46億年の歴史が刻まれた「巨大な歴史書」です。この単元では、そのページが「いつ書かれたか（時代）」を教えてくれる<strong>示準化石</strong>と、「どんな場所で書かれたか（環境）」を教えてくれる<strong>示相化石</strong>の2つのモノサシを使いこなすことがゴールになります。',
+        sections: [
+          {
+            heading: '1. 示準化石と示相化石の決定的な違い',
+            body: '化石には大きく2つの役割があります。<strong>示準化石</strong>は「短い期間に、広い範囲で繁栄した生物」が条件です。生存期間が短いほど年代をピンポイントで特定できるからです。一方、<strong>示相化石</strong>は「特定の環境（水温・水深など）でしか生きられず、長い期間姿を変えずに生きている生物」が条件になります。',
+            highlight: '「サンゴ＝暖かい浅海（示相化石）」と「フズリナ＝古生代（示準化石）」のように、同じ石灰岩から両方出てきたときは、時代と環境を別々に読み取るのが鉄則です。「準＝時代の基準」「相＝環境の様相」と漢字の意味で紐づけておきましょう。'
+          },
+          {
+            heading: '2. 3つの地質時代と大量絶滅（境界イベント）',
+            body: '顕生代は「古生代 → 中生代 → 新生代」の3つに区分されます。それぞれの時代の境目では、地球規模の環境激変による<strong>大量絶滅</strong>が起きており、生物相が一変します。特に古生代末（P-T境界）は史上最大規模の絶滅、中生代末（K-Pg境界）は巨大隕石衝突（イリジウム濃集層）による恐竜・アンモナイトの絶滅として超頻出です。',
+            highlight: null
+          }
+        ],
+        comparisonTables: [
+          {
+            title: '地質時代と代表的な示準化石・境界イベント整理表',
+            headers: ['地質時代', '代表的な示準化石', '主な出来事・生物の進化', '時代末の境界'],
+            rows: [
+              ['古生代', '三葉虫、フズリナ、クックソニア、リンボク', 'カンブリア爆発、オゾン層形成と生物の陸上進出', 'P-T境界（史上最大の大量絶滅）'],
+              ['中生代', 'アンモナイト、恐竜、トリゴニア、イノセラムス', 'は虫類の大繁栄、裸子植物→被子植物へ', 'K-Pg境界（隕石衝突・イリジウム層）'],
+              ['新生代（古第三紀）', '貨幣石（ヌムリテス）', '哺乳類・鳥類の急速な多様化', '—'],
+              ['新生代（新第三紀）', 'ビカリア、デスモスチルス、メタセコイア', '日本海拡大、現在の地形の原型形成', '—'],
+              ['新生代（第四紀）', 'ナウマンゾウ、マンモス', '氷期と間氷期の繰り返し、人類の進化', '現在へ続く']
+            ]
+          }
+        ],
+        kyotsuTips: [
+          '【ひっかけ注意】「サンゴは古生代の示準化石である」→ ×！サンゴは現代にも生きているため示相化石（暖かく浅い清澄な海）である。',
+          '【不整合と対比】2露頭の示準化石表で、不整合面の上下に挟まれるはずの層が消えているのが「欠如層」。また「同時代＝同堆積環境」という論理飛躍に注意。',
+          '【基底礫岩】基底礫岩は不整合面の「直上」に堆積する（「直下」とする誤文が追試でも出題）。'
+        ],
+        practiceQuestions: [
+          {
+            id: 'tb_q1',
+            questionText: '示準化石として最も適している生物の条件の組合せとして正しいものを選べ。',
+            options: [
+              '生存期間が短く、分布範囲が広い生物',
+              '生存期間が長く、分布範囲が狭い生物',
+              '生存期間が短く、特定の狭い環境にのみ生息する生物',
+              '生存期間が長く、全世界の海に広く分布する生物'
+            ],
+            correctIndex: 0,
+            explanation: {
+              core: '時代を特定するための示準化石は「短い期間に広く繁栄した生物」が条件。',
+              optionsAnalysis: [
+                '①【○ 正解】生存期間が短いほど年代を絞り込め、分布が広いほど離れた地域同士の地層対比に使える。',
+                '②【× 誤り】これは示相化石の条件である。',
+                '③【× 誤り】分布が狭いと他地域との時代対比ができない。',
+                '④【× 誤り】生存期間が長いと時代を特定できない。'
+              ],
+              coreTakeaway: '示準化石＝「短期間×広範囲」、示相化石＝「長期間×限定環境」という2×2の対比を定義レベルで押さえること。',
+              metaPattern: '共通テストでは定義の「長い・短い」「広い・狭い」を1語だけ入れ替えた誤文が頻出する。'
+            }
+          },
+          {
+            id: 'tb_q2',
+            questionText: '次の化石のうち、新生代新第三紀の示準化石に該当するものはどれか。',
+            options: ['ビカリア', 'フズリナ', '貨幣石（ヌムリテス）', 'イノセラムス'],
+            correctIndex: 0,
+            explanation: {
+              core: 'ビカリアとデスモスチルスは新生代新第三紀の代表的な示準化石である。',
+              optionsAnalysis: [
+                '①【○ 正解】ビカリアは新第三紀の暖かい浅海に生息していた巻貝の化石。',
+                '②【× 誤り】フズリナは古生代後半。',
+                '③【× 誤り】貨幣石は新生代だが「古第三紀」。',
+                '④【× 誤り】イノセラムスは中生代白亜紀。'
+              ],
+              coreTakeaway: '新生代は「古第三紀（貨幣石）→ 新第三紀（ビカリア・デスモスチルス）→ 第四紀（ナウマンゾウ）」の3区分を必ずセットで覚える。',
+              metaPattern: '同じ新生代の中でも「古第三紀」と「新第三紀」を入れ替える選択肢は地学基礎の超定番。'
+            }
+          },
+          {
+            id: 'tb_q3',
+            questionText: '白亜紀末の大量絶滅（K-Pg境界）の原因である巨大隕石衝突の証拠として最も適当なものを選べ。',
+            options: [
+              '地球表面の岩石にはほとんど含まれないイリジウムが濃集した粘土層',
+              '赤道付近で形成された氷河堆積物（ドロップストーン）',
+              '酸素の増加によって形成された縞状鉄鉱層',
+              '深海底に堆積した放散虫の遺骸からなるチャート層'
+            ],
+            correctIndex: 0,
+            explanation: {
+              core: 'K-Pg境界の粘土層には、隕石に多く含まれる元素「イリジウム」が高濃度で含まれている。',
+              optionsAnalysis: [
+                '①【○ 正解】イリジウム濃集層とメキシコ・ユカタン半島の巨大クレーターが隕石衝突の決定的証拠。',
+                '②【× 誤り】ドロップストーンは原生代の全球凍結（スノーボールアース）の証拠。',
+                '③【× 誤り】縞状鉄鉱層は先カンブリア時代のシアノバクテリアによる酸素放出の証拠。',
+                '④【× 誤り】チャートは放散虫の殻からなる通常の堆積岩。'
+              ],
+              coreTakeaway: '地史の「証拠」は3点セットで整理：縞状鉄鉱層（酸素放出）、ドロップストーン（全球凍結）、イリジウム濃集層（白亜紀末の隕石衝突）。',
+              metaPattern: '共通テストでは異なる時代の「証拠」を混ぜた4択が定番。時代と証拠を1対1で結びつけておこう。'
+            }
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 5. STATE MANAGEMENT & PERSISTENCE
+    // =========================================================================
+    let appState = {
+      questions: [],
+      logs: {},
+      textbooks: [],
+      blueprints: {},
+      settings: {
+        apiKey: '',
+        model: 'gemini-2.5-flash',
+        autoExpandExplanation: true
+      }
+    };
+
+    let uiState = {
+      currentTab: 'practice',
+      // Practice filters
+      filterSubject: 'earth',
+      filterUnit: 'all',
+      filterCondition: 'all',
+      filterLimit: 10,
+      practiceMode: 'instant', // 'instant' | 'test'
+      antiRepeat: true,
+      session: null,
+      // Review & Textbook
+      reviewSubTab: 'list',    // 'list' | 'bookshelf' | 'generate'
+      reviewFilterSubject: 'all',
+      activeTextbookId: null,
+      textbookPage: 'lecture', // 'lecture' | 'practice'
+      tbPracticeState: {},
+      genTargetSubject: 'earth',
+      genTargetUnit: '地史・化石・地層',
+      isGenerating: false,
+      // Analytics
+      analyticsMode: 'subject',    // 'subject' | 'global'
+      analyticsSubject: 'earth',
+      analyticsRange: 'all',       // 'all' | 'recent30'
+      // Settings / Manage
+      manageSearch: '',
+      manageSubject: 'all',
+      blueprintSubject: 'earth'
+    };
+
+    let activeCharts = [];
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const k of LEGACY_KEYS) {
+            const leg = localStorage.getItem(k);
+            if (leg) { raw = leg; break; }
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Merge initial sample questions for any newly added subjects if missing
+          const loadedQs = Array.isArray(parsed.questions) ? parsed.questions : [];
+          const existingIds = new Set(loadedQs.map(q => q.id));
+          INITIAL_QUESTIONS.forEach(iq => {
+            if (!existingIds.has(iq.id) && loadedQs.filter(x => x.subject === iq.subject).length === 0) {
+              loadedQs.push(JSON.parse(JSON.stringify(iq)));
+            }
+          });
+          appState.questions = loadedQs.length > 0 ? loadedQs : JSON.parse(JSON.stringify(INITIAL_QUESTIONS));
+          appState.logs = parsed.logs || {};
+          appState.textbooks = Array.isArray(parsed.textbooks) && parsed.textbooks.length > 0
+            ? parsed.textbooks
+            : JSON.parse(JSON.stringify(INITIAL_TEXTBOOKS));
+          appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS, parsed.blueprints || {});
+          appState.settings = Object.assign(
+            { apiKey: '', model: 'gemini-2.5-flash', autoExpandExplanation: true },
+            parsed.settings || {}
+          );
+        } else {
+          appState.questions = JSON.parse(JSON.stringify(INITIAL_QUESTIONS));
+          appState.textbooks = JSON.parse(JSON.stringify(INITIAL_TEXTBOOKS));
+          appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS);
+        }
+        saveState();
+      } catch (e) {
+        console.error('State load error:', e);
+        appState.questions = JSON.parse(JSON.stringify(INITIAL_QUESTIONS));
+        appState.textbooks = JSON.parse(JSON.stringify(INITIAL_TEXTBOOKS));
+        appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateHeaderBadges();
+      } catch (e) {
+        showToast('データ保存に失敗しました（ブラウザ容量上限の可能性があります）', 'error');
+      }
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // =========================================================================
+    // 6. UTILITIES
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-800 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition-all ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3400);
+    }
+
+    function openModal(htmlContent) {
+      document.getElementById('modal-box').innerHTML = htmlContent;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('クリップボードにコピーしました', 'success');
+      } catch (e) {
+        showToast('コピーに失敗しました', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function destroyActiveCharts() {
+      activeCharts.forEach(c => { try { c.destroy(); } catch (e) {} });
+      activeCharts = [];
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderGroupedSubjectOptions(selectedId, includeAll = false, allLabel = '全9科目') {
+      let html = includeAll ? `<option value="all" ${selectedId === 'all' ? 'selected' : ''}>${allLabel}</option>` : '';
+      SUBJECT_CATEGORIES.forEach(cat => {
+        html += `<optgroup label="── ${cat.label} ──">`;
+        cat.subjects.forEach(sId => {
+          const s = SUBJECTS[sId];
+          html += `<option value="${s.id}" ${selectedId === s.id ? 'selected' : ''}>${s.name}</option>`;
+        });
+        html += `</optgroup>`;
+      });
+      return html;
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & HEADER
+    // =========================================================================
+    function updateHeaderBadges() {
+      const reviewCount = getReviewQueue().length;
+      ['badge-desk-review', 'badge-mob-review'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (reviewCount > 0) { el.textContent = reviewCount; el.classList.remove('hidden'); }
+        else el.classList.add('hidden');
+      });
+
+      const pill = document.getElementById('api-status-pill');
+      if (pill) {
+        if (appState.settings.apiKey && appState.settings.apiKey.trim().length > 10) {
+          pill.className = 'text-xs px-2.5 py-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 font-medium flex items-center gap-1.5';
+          pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden sm:inline">API接続済</span>`;
+        } else {
+          pill.className = 'text-xs px-2.5 py-1.5 rounded-full border border-slate-200 bg-slate-50 text-slate-600 font-medium flex items-center gap-1.5 hover:bg-slate-100';
+          pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span class="hidden sm:inline">API未設定</span>`;
+        }
+      }
+    }
+
+    function switchTab(tabName) {
+      if (uiState.session && uiState.session.timerInterval) clearInterval(uiState.session.timerInterval);
+      uiState.currentTab = tabName;
+      ['practice', 'review', 'analytics', 'settings'].forEach(t => {
+        const dBtn = document.getElementById(`nav-desk-${t}`);
+        const mBtn = document.getElementById(`nav-mob-${t}`);
+        if (dBtn) {
+          dBtn.className = t === tabName
+            ? 'nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-bold bg-white text-indigo-700 shadow-sm transition-all flex items-center gap-1.5'
+            : 'nav-desk-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
+        }
+        if (mBtn) {
+          mBtn.className = t === tabName
+            ? 'nav-mob-btn relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-bold text-indigo-600 bg-indigo-50'
+            : 'nav-mob-btn relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-[11px] font-medium text-slate-500';
+        }
+      });
+      renderCurrentTab();
+    }
+
+    function renderCurrentTab() {
+      destroyActiveCharts();
+      const main = document.getElementById('main-content');
+      if (uiState.currentTab === 'practice') {
+        if (uiState.session) renderActiveSession(main);
+        else renderPracticeLobby(main);
+      } else if (uiState.currentTab === 'review') {
+        if (uiState.activeTextbookId) renderTextbookViewer(main);
+        else renderReviewHub(main);
+      } else if (uiState.currentTab === 'analytics') {
+        renderAnalyticsDashboard(main);
+      } else if (uiState.currentTab === 'settings') {
+        renderSettingsTab(main);
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // 8. HYBRID REVIEW LOGIC
+    // =========================================================================
+    function getLog(qId) {
+      if (!appState.logs[qId]) {
+        appState.logs[qId] = { attempts: [], bookmark: false, reviewStatus: 'none', reviewReason: null, provisionalDate: null };
+      }
+      return appState.logs[qId];
+    }
+
+    function recordAttempt(qId, selectedIdx, isCorrect, stampId, timeMs) {
+      const log = getLog(qId);
+      const today = getTodayStr();
+      log.attempts.push({ date: today, timestamp: Date.now(), selectedIdx, correct: isCorrect, stamp: stampId, timeMs: timeMs || 0 });
+
+      if (!isCorrect) {
+        log.reviewStatus = 'active';
+        log.reviewReason = stampId === 'careless' ? 'careless' : 'knowledge';
+        log.provisionalDate = null;
+      } else {
+        if (stampId === 'guess') {
+          log.reviewStatus = 'active';
+          if (log.reviewReason !== 'knowledge') log.reviewReason = 'guess';
+          log.provisionalDate = null;
+        } else if (stampId === 'confident') {
+          if (log.reviewStatus === 'active') {
+            if (log.reviewReason === 'knowledge') {
+              log.reviewStatus = 'provisional';
+              log.provisionalDate = today;
+              showToast('仮卒業になりました！翌日以降にもう1回「◎確信」で完全卒業です', 'info');
+            } else {
+              log.reviewStatus = 'none';
+              log.reviewReason = null;
+              log.provisionalDate = null;
+              showToast('要復習リストから卒業しました！', 'success');
+            }
+          } else if (log.reviewStatus === 'provisional') {
+            if (log.provisionalDate && log.provisionalDate !== today) {
+              log.reviewStatus = 'none';
+              log.reviewReason = null;
+              log.provisionalDate = null;
+              showToast('日をまたいで2回連続◎！要復習リストから完全卒業しました！', 'success');
+            } else {
+              showToast('仮卒業中です。明日以降にもう1回「◎確信」を取ると完全卒業します', 'info');
+            }
+          }
+        }
+      }
+      saveState();
+    }
+
+    function toggleBookmark(qId) {
+      const log = getLog(qId);
+      log.bookmark = !log.bookmark;
+      if (log.bookmark && log.reviewStatus === 'none') {
+        log.reviewStatus = 'active';
+        log.reviewReason = 'bookmark';
+      } else if (!log.bookmark && log.reviewReason === 'bookmark') {
+        log.reviewStatus = 'none';
+        log.reviewReason = null;
+      }
+      saveState();
+    }
+
+    function getReviewQueue(subjectFilter = 'all') {
+      return appState.questions.filter(q => {
+        if (q.flagged) return false;
+        if (subjectFilter !== 'all' && q.subject !== subjectFilter) return false;
+        const log = appState.logs[q.id];
+        if (!log) return false;
+        return log.reviewStatus === 'active' || log.reviewStatus === 'provisional' || log.bookmark;
+      });
+    }
+
+    function getQuestionAccuracy(qId) {
+      const log = appState.logs[qId];
+      if (!log || log.attempts.length === 0) return null;
+      const correct = log.attempts.filter(a => a.correct).length;
+      return Math.round((correct / log.attempts.length) * 100);
+    }
+
+    // =========================================================================
+    // 9. TAB 1: PRACTICE LOBBY, AI GENERATOR & ACTIVE SESSION
+    // =========================================================================
+    function renderPracticeLobby(container) {
+      const activeQuestions = appState.questions.filter(q => !q.flagged);
+      const availableUnits = uiState.filterSubject === 'all' ? [] : SUBJECTS[uiState.filterSubject].axes;
+
+      const setsMap = {};
+      activeQuestions.forEach(q => {
+        if (uiState.filterSubject !== 'all' && q.subject !== uiState.filterSubject) return;
+        if (!setsMap[q.setId]) {
+          setsMap[q.setId] = { setId: q.setId, title: q.setTitle || 'オリジナル大問', subject: q.subject, count: 0 };
+        }
+        setsMap[q.setId].count++;
+      });
+      const setsList = Object.values(setsMap);
+      const filtered = getFilteredQuestions();
+      const targetCount = uiState.filterLimit === 'all' ? filtered.length : Math.min(filtered.length, Number(uiState.filterLimit));
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- Hero CTA -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">共通テスト演習スタート</h2>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">全9科目収録: ${activeQuestions.length}問</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                理科基礎・地歴公民・情報Ⅰの9科目に対応。重複回避＆AI新問生成で半無限に演習できます。
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="openAiQuestionGeneratorModal()" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-bold border-2 border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-all">
+                ✨ AIでオリジナル新問を生成
+              </button>
+              <button onclick="startPracticeSession(false)" ${targetCount === 0 ? 'disabled' : ''} class="px-6 py-3 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 shadow-sm transition-all">
+                演習を開始 (${targetCount}問) →
+              </button>
+            </div>
+          </div>
+
+          <!-- Categorized 9-Subject Filter Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-slate-500 uppercase tracking-wider">1. 科目を選択（全9科目・カテゴリ別）</label>
+                <button onclick="setFilter('filterSubject', 'all')" class="px-3 py-1 rounded-lg text-xs font-bold border transition-all ${uiState.filterSubject === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                  全科目横断 (${activeQuestions.length})
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                ${SUBJECT_CATEGORIES.map(cat => `
+                  <div class="bg-slate-50 rounded-xl border border-slate-200/80 p-3 space-y-2">
+                    <div class="text-[11px] font-bold text-slate-500">${cat.label}</div>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${cat.subjects.map(sId => {
+                        const s = SUBJECTS[sId];
+                        const cnt = activeQuestions.filter(q => q.subject === sId).length;
+                        const active = uiState.filterSubject === sId;
+                        return `
+                          <button onclick="setFilter('filterSubject', '${sId}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300'}">
+                            ${s.name} <span class="opacity-75">(${cnt})</span>
+                          </button>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Sub-filters -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3 border-t border-slate-100">
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">2. 単元（レーダー軸）</label>
+                <select onchange="setFilter('filterUnit', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white" ${uiState.filterSubject === 'all' ? 'disabled' : ''}>
+                  <option value="all">${uiState.filterSubject === 'all' ? '科目選択で絞り込み可' : 'すべての単元'}</option>
+                  ${availableUnits.map(u => `<option value="${u}" ${uiState.filterUnit === u ? 'selected' : ''}>${u}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">3. 抽出条件</label>
+                <select onchange="setFilter('filterCondition', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  <option value="all" ${uiState.filterCondition === 'all' ? 'selected' : ''}>すべての問題</option>
+                  <option value="unattempted" ${uiState.filterCondition === 'unattempted' ? 'selected' : ''}>未解答のみ</option>
+                  <option value="review" ${uiState.filterCondition === 'review' ? 'selected' : ''}>要復習のみ</option>
+                  <option value="low_acc" ${uiState.filterCondition === 'low_acc' ? 'selected' : ''}>正答率60%未満</option>
+                  <option value="bookmark" ${uiState.filterCondition === 'bookmark' ? 'selected' : ''}>ブックマーク済み（★）</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">4. 出題数</label>
+                <select onchange="setFilter('filterLimit', this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  <option value="3" ${String(uiState.filterLimit) === '3' ? 'selected' : ''}>3問（大問1個目安）</option>
+                  <option value="5" ${String(uiState.filterLimit) === '5' ? 'selected' : ''}>5問</option>
+                  <option value="10" ${String(uiState.filterLimit) === '10' ? 'selected' : ''}>10問</option>
+                  <option value="all" ${String(uiState.filterLimit) === 'all' ? 'selected' : ''}>該当すべて (${filtered.length}問)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-500 mb-1.5">5. 演習モード</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button onclick="setFilter('practiceMode', 'instant')" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${uiState.practiceMode === 'instant' ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : 'bg-white text-slate-600 border-slate-200'}">⚡ 即答・確認</button>
+                  <button onclick="setFilter('practiceMode', 'test')" class="py-2.5 px-2 rounded-xl text-xs font-bold border transition-all ${uiState.practiceMode === 'test' ? 'bg-indigo-50 text-indigo-700 border-indigo-400' : 'bg-white text-slate-600 border-slate-200'}">⏱️ テスト</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Anti-repeat & Shuffle -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+                <input type="checkbox" ${uiState.antiRepeat ? 'checked' : ''} onchange="uiState.antiRepeat = this.checked; renderCurrentTab();" class="w-4 h-4 rounded text-indigo-600" />
+                <span>未出題・ご無沙汰を優先（重複回避）</span>
+              </label>
+              <button onclick="startPracticeSession(true)" ${targetCount === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-40">
+                🔀 シャッフルして開始
+              </button>
+            </div>
+          </div>
+
+          <!-- Original Theme Sets -->
+          <div>
+            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+              <span>📂 オリジナル大問セットから直接選ぶ</span>
+              <span class="text-xs font-normal text-slate-500">（テーマ別・大問1個分単位）</span>
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${setsList.map(st => {
+                const sub = SUBJECTS[st.subject] || SUBJECTS.earth;
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 hover:border-indigo-300 hover:shadow-md transition-all flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+                        <span class="text-xs text-slate-500 font-medium">${st.count}問</span>
+                      </div>
+                      <h4 class="font-bold text-slate-900 text-sm leading-snug">${escapeHtml(st.title)}</h4>
+                    </div>
+                    <button onclick="startSetSession('${st.setId}')" class="w-full py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600 transition-colors">
+                      この大問を解く
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function setFilter(key, val) {
+      uiState[key] = val;
+      if (key === 'filterSubject') uiState.filterUnit = 'all';
+      renderCurrentTab();
+    }
+
+    function getFilteredQuestions() {
+      let list = appState.questions.filter(q => {
+        if (q.flagged) return false;
+        if (uiState.filterSubject !== 'all' && q.subject !== uiState.filterSubject) return false;
+        if (uiState.filterUnit !== 'all' && q.unit !== uiState.filterUnit) return false;
+        const log = appState.logs[q.id];
+        if (uiState.filterCondition === 'unattempted') return !log || log.attempts.length === 0;
+        if (uiState.filterCondition === 'review') return log && (log.reviewStatus === 'active' || log.reviewStatus === 'provisional' || log.bookmark);
+        if (uiState.filterCondition === 'bookmark') return log && log.bookmark;
+        if (uiState.filterCondition === 'low_acc') {
+          const acc = getQuestionAccuracy(q.id);
+          return acc !== null && acc < 60;
+        }
+        return true;
+      });
+      if (uiState.antiRepeat) {
+        list.sort((a, b) => {
+          const la = appState.logs[a.id]?.attempts || [];
+          const lb = appState.logs[b.id]?.attempts || [];
+          const ta = la.length > 0 ? la[la.length - 1].timestamp : 0;
+          const tb = lb.length > 0 ? lb[lb.length - 1].timestamp : 0;
+          return ta - tb;
+        });
+      }
+      return list;
+    }
+
+    // ==================== AI QUESTION GENERATOR MODAL ====================
+    function openAiQuestionGeneratorModal() {
+      const defaultSub = uiState.filterSubject !== 'all' ? uiState.filterSubject : 'earth';
+      const subObj = SUBJECTS[defaultSub];
+      const hasKey = !!(appState.settings.apiKey && appState.settings.apiKey.trim().length > 10);
+
+      openModal(`
+        <div class="p-5 md:p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900">✨ AIでオリジナル新問を生成（全9科目対応）</h3>
+              <p class="text-xs text-slate-500 mt-0.5">該当科目の「過去問エッセンス設計書」と既存テーマ一覧を参照し、被りのない完全オリジナル大問を生成します。</p>
+            </div>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+          </div>
+
+          ${!hasKey ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 leading-relaxed">
+              <strong>APIキーが未設定です：</strong>「⚙️ 管理・設定」タブで Google AI Studio の無料APIキーを登録すると、ここからボタン1発で新問を生成できます。
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">科目（全9科目）</label>
+              <select id="ai-gen-sub" onchange="updateAiGenUnits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                ${renderGroupedSubjectOptions(defaultSub, false)}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">狙う単元（レーダー軸）</label>
+              <select id="ai-gen-unit" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="auto">おまかせ（未カバー・ランダム）</option>
+                ${subObj.axes.map(ax => `<option value="${ax}">${ax}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">小問数（大問1セット）</label>
+              <select id="ai-gen-count" class="w-full rounded-xl border border-slate-300 px-3 py-2 bg-white">
+                <option value="3" selected>3問セット（標準大問）</option>
+                <option value="4">4問セット（充実大問）</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-2.5 w-full">
+                設定タブの「📐 過去問エッセンス設計書」が自動反映されます。
+              </div>
+            </div>
+          </div>
+
+          <div id="ai-gen-status" class="hidden text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl p-3 flex items-center gap-2">
+            <span class="animate-spin inline-block w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full"></span>
+            <span>オリジナル大問セットを作成中...（15〜30秒ほどかかります）</span>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button id="ai-gen-submit-btn" onclick="executeAiQuestionGeneration()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">
+              ✨ 新問を生成して演習開始
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+    function updateAiGenUnits() {
+      const subId = document.getElementById('ai-gen-sub')?.value;
+      const unitSel = document.getElementById('ai-gen-unit');
+      if (!subId || !unitSel) return;
+      unitSel.innerHTML = `<option value="auto">おまかせ（未カバー・ランダム）</option>` +
+        SUBJECTS[subId].axes.map(ax => `<option value="${ax}">${ax}</option>`).join('');
+    }
+
+    async function executeAiQuestionGeneration() {
+      const subId = document.getElementById('ai-gen-sub')?.value || 'earth';
+      const unitChoice = document.getElementById('ai-gen-unit')?.value || 'auto';
+      const count = parseInt(document.getElementById('ai-gen-count')?.value || '3', 10);
+      const sub = SUBJECTS[subId];
+      const blueprint = appState.blueprints[subId] || DEFAULT_BLUEPRINTS[subId];
+      const existingThemes = [...new Set(appState.questions.filter(q => q.subject === subId).map(q => q.setTitle))].slice(-25);
+      const targetUnit = unitChoice === 'auto' ? sub.axes[Math.floor(Math.random() * sub.axes.length)] : unitChoice;
+
+      const statusEl = document.getElementById('ai-gen-status');
+      const btnEl = document.getElementById('ai-gen-submit-btn');
+      if (statusEl) statusEl.classList.remove('hidden');
+      if (btnEl) btnEl.disabled = true;
+
+      const prompt = `あなたは大学入学共通テストの出題専門委員です。以下の「過去問エッセンス設計書」に基づき、科目「${sub.name}」の完全オリジナル大問セット（小問${count}問）をJSON配列形式で作成してください。
+
+【対象単元（レーダー軸）】
+${targetUnit}（使用可能な単元名：${sub.axes.join(' / ')}）
+
+【過去問エッセンス設計書】
+${blueprint}
+
+【重複回避：既存テーマ一覧（これらとは別のテーマ・切り口にすること）】
+${existingThemes.length > 0 ? existingThemes.join('、') : 'なし'}
+
+【品質ルール】
+1. 複雑な白地図や写真は使わず、正確なテキスト・表(table)・Chart.js用グラフ(chart)・史料/条文/会話引用(sourceQuote)・DNCLコード(code)を必要に応じて組み込むこと。
+2. 解説の第3層「coreTakeaway（この単元で身につけるべき知識の型・本質）」と「metaPattern（本番の共テメタ・攻略の着眼点）」は、決してその問題の概要説明にせず、必ず「具体→抽象」として普遍的な攻略法を書くこと。
+3. 通常の解説に大きな整理表は入れないこと。
+
+【出力JSONスキーマ（厳守：配列のみ出力）】
+[
+  {
+    "id": "gen_${subId}_${Date.now()}_1",
+    "subject": "${subId}",
+    "unit": "${targetUnit}",
+    "setId": "set_gen_${Date.now()}",
+    "setTitle": "オリジナル大問のテーマ名",
+    "leadText": "大問共通のリード文",
+    "sourceQuote": null,
+    "table": null,
+    "chart": null,
+    "code": null,
+    "questionText": "小問の問題文",
+    "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"],
+    "correctIndex": 0,
+    "skills": ["knowledge", "thinking"],
+    "explanation": {
+      "core": "1〜2行の結論・コア知識",
+      "optionsAnalysis": ["①【○ 正解】...", "②【× 誤り】...", "③【× 誤り】...", "④【× 誤り】..."],
+      "coreTakeaway": "この単元で身につけるべき知識の型・本質（具体→抽象）",
+      "metaPattern": "本番の共テメタ・攻略の着眼点（具体→抽象）",
+      "calculation": null
+    },
+    "flagged": false
+  }
+]
+skillsは ["knowledge", "trap", "graph", "thinking"] から該当するものを1〜2個選ぶこと。必ず有効なJSON配列のみを出力してください。`;
+
+      try {
+        const result = await callGeminiWithBackoff(prompt, true);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('AIから有効な応答が得られませんでした');
+        const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        const newQs = Array.isArray(parsed) ? parsed : [parsed];
+        const validQs = newQs.filter(q => q.questionText && Array.isArray(q.options) && q.options.length >= 2);
+        if (validQs.length === 0) throw new Error('有効な問題データが含まれていませんでした');
+
+        const batchSetId = 'set_gen_' + Date.now();
+        validQs.forEach((q, i) => {
+          q.id = `gen_${subId}_${Date.now()}_${i}`;
+          q.subject = subId;
+          if (!sub.axes.includes(q.unit)) q.unit = targetUnit;
+          q.setId = q.setId || batchSetId;
+          q.flagged = false;
+          appState.questions.push(q);
+        });
+        saveState();
+        closeModal();
+        showToast(`✨ ${sub.name}のオリジナル新問（${validQs.length}問）を生成しました！`, 'success');
+        startPracticeSession(false, validQs);
+      } catch (e) {
+        if (statusEl) statusEl.classList.add('hidden');
+        if (btnEl) btnEl.disabled = false;
+        showToast('生成エラー: ' + e.message, 'error');
+      }
+    }
+
+    // ==================== ACTIVE SESSION ====================
+    function startPracticeSession(shuffle = false, customQueue = null) {
+      let queue = customQueue ? [...customQueue] : getFilteredQuestions();
+      if (queue.length === 0) { showToast('条件に一致する問題がありません', 'warning'); return; }
+      if (shuffle) {
+        for (let i = queue.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [queue[i], queue[j]] = [queue[j], queue[i]];
+        }
+      }
+      if (!customQueue && uiState.filterLimit !== 'all') {
+        queue = queue.slice(0, Number(uiState.filterLimit));
+      }
+      uiState.session = {
+        queue, index: 0, mode: uiState.practiceMode,
+        selected: {}, submitted: {}, eliminated: {}, showExp: {},
+        leadCollapsed: false, startTime: Date.now(), qStartTime: Date.now(),
+        elapsedSec: 0, finished: false, timerInterval: null
+      };
+      if (uiState.session.mode === 'test') {
+        uiState.session.timerInterval = setInterval(() => {
+          if (!uiState.session || uiState.session.finished) return;
+          uiState.session.elapsedSec = Math.floor((Date.now() - uiState.session.startTime) / 1000);
+          const el = document.getElementById('session-timer');
+          if (el) el.textContent = formatTime(uiState.session.elapsedSec);
+        }, 1000);
+      }
+      renderCurrentTab();
+    }
+
+    function startSetSession(setId) {
+      const qList = appState.questions.filter(q => !q.flagged && q.setId === setId);
+      startPracticeSession(false, qList);
+    }
+
+    function formatTime(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
+    function exitSession() {
+      if (uiState.session && uiState.session.timerInterval) clearInterval(uiState.session.timerInterval);
+      uiState.session = null;
+      renderCurrentTab();
+    }
+
+    function renderActiveSession(container) {
+      const sess = uiState.session;
+      if (sess.finished) { renderSessionSummary(container); return; }
+      const q = sess.queue[sess.index];
+      const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+      const log = getLog(q.id);
+      const isSubmitted = !!sess.submitted[q.id];
+      const selectedIdx = sess.selected[q.id];
+      const elimSet = sess.eliminated[q.id] || new Set();
+      const showExp = !!sess.showExp[q.id];
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-4">
+          <div class="flex items-center justify-between gap-2 bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <button onclick="exitSession()" class="text-xs font-bold text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg bg-slate-100 shrink-0">← 終了</button>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full shrink-0 ${sub.badge}">${sub.name}</span>
+              <span class="text-xs text-slate-500 truncate hidden sm:inline">${escapeHtml(q.unit)}</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              ${sess.mode === 'test' ? `<span class="font-mono-code text-xs sm:text-sm font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">⏱ <span id="session-timer">${formatTime(sess.elapsedSec)}</span></span>` : ''}
+              <span class="text-sm font-bold text-slate-700">${sess.index + 1} / ${sess.queue.length}</span>
+            </div>
+          </div>
+
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full bg-indigo-600 transition-all duration-300" style="width: ${((sess.index + 1) / sess.queue.length) * 100}%"></div>
+          </div>
+
+          ${q.leadText ? `
+            <div class="bg-slate-50 rounded-2xl border border-slate-200 overflow-hidden">
+              <button onclick="toggleLeadCollapse()" class="w-full px-4 py-2.5 flex items-center justify-between text-xs font-bold text-slate-600 hover:bg-slate-100">
+                <span class="truncate">📄 リード文（${escapeHtml(q.setTitle || '大問設定')}）</span>
+                <span class="shrink-0 ml-2">${sess.leadCollapsed ? '▼ 開く' : '▲ 閉じる'}</span>
+              </button>
+              ${!sess.leadCollapsed ? `<div class="px-4 pb-4 text-sm text-slate-700 leading-relaxed border-t border-slate-200/70 pt-3">${q.leadText}</div>` : ''}
+            </div>
+          ` : ''}
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-400">問 ${sess.index + 1}</span>
+              <div class="flex items-center gap-2">
+                <button onclick="handleToggleBookmark('${q.id}')" class="text-xs px-2.5 py-1.5 rounded-lg border font-medium ${log.bookmark ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-500 hover:bg-slate-50'}">
+                  ${log.bookmark ? '★ 保存済' : '☆ ブックマーク'}
+                </button>
+                <button onclick="openEditQuestionModal('${q.id}')" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50">🚩 編集</button>
+              </div>
+            </div>
+
+            ${q.sourceQuote ? `
+              <div class="source-quote-box rounded-r-xl border border-slate-200 p-4 space-y-1.5">
+                ${q.sourceQuote.title ? `<div class="text-xs font-bold text-indigo-700">📜 ${escapeHtml(q.sourceQuote.title)}</div>` : ''}
+                <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-line">${escapeHtml(q.sourceQuote.body || q.sourceQuote)}</div>
+              </div>
+            ` : ''}
+
+            ${q.table ? `
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-xs sm:text-sm text-left">
+                  <thead class="bg-slate-100 text-slate-700 font-bold">
+                    <tr>${q.table.headers.map(h => `<th class="px-3 py-2.5 border-b border-slate-200">${h}</th>`).join('')}</tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${q.table.rows.map(row => `<tr class="hover:bg-slate-50">${row.map(cell => `<td class="px-3 py-2.5 text-slate-700">${cell}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : ''}
+
+            ${q.chart ? `
+              <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 md:p-4">
+                <div class="text-xs font-bold text-slate-600 text-center mb-2">${escapeHtml(q.chart.title || '')}</div>
+                <div class="relative h-60 md:h-72 w-full">
+                  <canvas id="question-chart-canvas"></canvas>
+                </div>
+              </div>
+            ` : ''}
+
+            ${q.code ? `
+              <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-900 text-slate-100">
+                <div class="px-4 py-1.5 bg-slate-800 text-[11px] font-mono-code text-slate-400 flex justify-between">
+                  <span>共通テスト用プログラム表記 (DNCL)</span>
+                  <span>疑似言語</span>
+                </div>
+                <pre class="p-4 text-xs sm:text-sm font-mono-code overflow-x-auto leading-relaxed">${q.code.split('\n').map((line, i) => `<div class="flex"><span class="select-none text-slate-500 w-7 shrink-0 text-right pr-3">${String(i+1).padStart(2,'0')}</span><span>${escapeHtml(line)}</span></div>`).join('')}</pre>
+              </div>
+            ` : ''}
+
+            <div class="text-base md:text-lg font-medium text-slate-900 leading-relaxed">${q.questionText}</div>
+
+            <!-- Options with Elimination -->
+            <div class="space-y-2.5 pt-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                <span>選択肢を選んで「解答を確定」を押してください</span>
+                <span>右の「×」で消去法</span>
+              </div>
+              ${q.options.map((opt, idx) => {
+                const isElim = elimSet.has(idx);
+                const isSel = selectedIdx === idx;
+                let stateClass = 'bg-white border-slate-200 hover:border-indigo-300';
+                if (isSubmitted && sess.mode === 'instant') {
+                  if (idx === q.correctIndex) stateClass = 'bg-emerald-50 border-emerald-500 ring-1 ring-emerald-500';
+                  else if (isSel && idx !== q.correctIndex) stateClass = 'bg-rose-50 border-rose-400';
+                  else stateClass = 'bg-white border-slate-200 opacity-75';
+                } else if (isSel) {
+                  stateClass = 'bg-indigo-50 border-indigo-600 ring-2 ring-indigo-200';
+                }
+                return `
+                  <div class="flex items-stretch gap-2">
+                    <button onclick="selectOption('${q.id}', ${idx})" ${isSubmitted && sess.mode === 'instant' ? 'disabled' : ''} class="flex-1 text-left p-3.5 rounded-xl border-2 transition-all flex items-start gap-3 ${stateClass} ${isElim ? 'eliminated-option' : ''}">
+                      <span class="w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-xs font-bold mt-0.5 ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                        ${['①','②','③','④','⑤','⑥'][idx] || (idx+1)}
+                      </span>
+                      <span class="option-text text-sm md:text-base text-slate-800 leading-snug">${opt}</span>
+                    </button>
+                    <button onclick="toggleEliminate('${q.id}', ${idx})" title="消去法（除外）" class="w-11 shrink-0 rounded-xl border text-sm font-bold flex items-center justify-center transition-colors ${isElim ? 'bg-slate-700 text-white border-slate-700' : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-200 hover:text-slate-700'}">
+                      ×
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+              ${sess.mode === 'instant' ? `
+                ${!isSubmitted ? `
+                  <button onclick="confirmAnswer('${q.id}')" ${selectedIdx === undefined ? 'disabled' : ''} class="w-full sm:w-auto px-8 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 shadow-sm transition-all">
+                    解答を確定する
+                  </button>
+                ` : `
+                  <div class="flex flex-wrap items-center gap-2 w-full justify-between">
+                    <button onclick="toggleExplanation('${q.id}')" class="px-4 py-2.5 rounded-xl text-sm font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                      ${showExp ? '▲ 解説を閉じる' : '📖 4層解説を開く'}
+                    </button>
+                    <button onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-indigo-600 transition-colors">
+                      ${sess.index + 1 < sess.queue.length ? '次の問題へ →' : '演習結果を見る →'}
+                    </button>
+                  </div>
+                `}
+              ` : `
+                <button onclick="prevQuestion()" ${sess.index === 0 ? 'disabled' : ''} class="px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-200 text-slate-600 disabled:opacity-30">← 前の問題</button>
+                ${sess.index + 1 < sess.queue.length
+                  ? `<button onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700">次の問題へ →</button>`
+                  : `<button onclick="finishTestMode()" class="px-6 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm">採点して結果を見る ✓</button>`}
+              `}
+            </div>
+          </div>
+
+          ${sess.mode === 'instant' && isSubmitted ? renderResultAndExplanation(q, sess.submitted[q.id], showExp) : ''}
+        </div>
+      `;
+
+      if (q.chart) renderQuestionChart('question-chart-canvas', q.chart);
+    }
+
+    function renderResultAndExplanation(q, subData, showExp) {
+      const isCorrect = subData.isCorrect;
+      const currentStamp = subData.stamp;
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border-2 ${isCorrect ? 'border-emerald-200' : 'border-rose-200'} p-4 md:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${isCorrect ? '🎉' : '💡'}</span>
+                <span class="text-base sm:text-lg font-bold ${isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                  ${isCorrect ? '正解！' : `不正解（正解：${['①','②','③','④','⑤','⑥'][q.correctIndex]}）`}
+                </span>
+              </div>
+              <span class="text-xs text-slate-400">解答時間: ${(subData.timeMs / 1000).toFixed(1)}秒</span>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-500 mb-2">理解度スタンプ（要復習リストへ自動連動）:</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                ${Object.values(STAMPS).map(st => {
+                  const active = currentStamp === st.id;
+                  return `
+                    <button onclick="updateStamp('${q.id}', '${st.id}')" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all ${active ? st.color + ' ring-2 ring-offset-1 ring-slate-400' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                      ${st.label}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+          ${showExp ? renderFourLayerExplanation(q.explanation) : ''}
+        </div>
+      `;
+    }
+
+    function renderFourLayerExplanation(exp) {
+      if (!exp) return '';
+      const coreTakeaway = exp.coreTakeaway || exp.unitCore || exp.trap || '';
+      const metaPattern = exp.metaPattern || exp.examMeta || '';
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+          <h3 class="text-sm font-bold text-indigo-700 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+            <span>📖 4層構造・解答解説</span>
+          </h3>
+          <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider mb-1">① 結論・コア知識</div>
+            <p class="text-sm text-slate-800 font-medium leading-relaxed">${exp.core || ''}</p>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">② 全選択肢の徹底解剖</div>
+            <ul class="space-y-1.5 text-sm text-slate-700 leading-relaxed">
+              ${(exp.optionsAnalysis || []).map(item => `<li class="pl-3 border-l-2 border-slate-200">${item}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-4 space-y-3">
+            <div class="text-[11px] font-bold text-amber-800 uppercase tracking-wider">③ 単元攻略・共テのメタ（具体→抽象）</div>
+            <div class="space-y-1">
+              <div class="text-xs font-bold text-slate-900">🎯 この単元で身につけるべき知識の型・本質</div>
+              <p class="text-sm text-slate-800 leading-relaxed">${coreTakeaway}</p>
+            </div>
+            ${metaPattern ? `
+              <div class="space-y-1 pt-2 border-t border-amber-200/70">
+                <div class="text-xs font-bold text-slate-900">🔍 本番の共テメタ・攻略の着眼点</div>
+                <p class="text-sm text-slate-800 leading-relaxed">${metaPattern}</p>
+              </div>
+            ` : ''}
+          </div>
+          ${exp.calculation ? `
+            <div class="bg-slate-900 text-slate-100 rounded-xl p-4">
+              <div class="text-[11px] font-bold text-sky-400 uppercase tracking-wider mb-1.5">④ 計算過程・トレース解説</div>
+              <pre class="text-xs sm:text-sm font-mono-code whitespace-pre-wrap leading-relaxed">${escapeHtml(exp.calculation)}</pre>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderQuestionChart(canvasId, chartCfg) {
+      const ctx = document.getElementById(canvasId);
+      if (!ctx || typeof Chart === 'undefined') return;
+      const isScatter = chartCfg.type === 'scatter';
+      const hasY1 = (chartCfg.datasets || []).some(d => d.yAxisID === 'y1');
+      const scales = {
+        x: { type: isScatter ? 'linear' : 'category', title: { display: !!chartCfg.xLabel, text: chartCfg.xLabel || '' } },
+        y: { type: 'linear', position: 'left', title: { display: !!chartCfg.yLabel, text: chartCfg.yLabel || '' } }
+      };
+      if (hasY1) {
+        scales.y1 = { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, title: { display: !!chartCfg.y1Label, text: chartCfg.y1Label || '' } };
+      }
+      const ch = new Chart(ctx, {
+        type: chartCfg.type || 'line',
+        data: isScatter ? { datasets: chartCfg.datasets } : { labels: chartCfg.labels, datasets: chartCfg.datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales
+        }
+      });
+      activeCharts.push(ch);
+    }
+
+    function toggleLeadCollapse() { uiState.session.leadCollapsed = !uiState.session.leadCollapsed; renderCurrentTab(); }
+    function selectOption(qId, idx) {
+      const sess = uiState.session;
+      if (sess.mode === 'instant' && sess.submitted[qId]) return;
+      sess.selected[qId] = idx;
+      renderCurrentTab();
+    }
+    function toggleEliminate(qId, idx) {
+      const sess = uiState.session;
+      if (!sess.eliminated[qId]) sess.eliminated[qId] = new Set();
+      if (sess.eliminated[qId].has(idx)) sess.eliminated[qId].delete(idx);
+      else sess.eliminated[qId].add(idx);
+      renderCurrentTab();
+    }
+    function confirmAnswer(qId) {
+      const sess = uiState.session;
+      const q = sess.queue[sess.index];
+      const sel = sess.selected[qId];
+      if (sel === undefined) return;
+      const isCorrect = sel === q.correctIndex;
+      const timeMs = Date.now() - sess.qStartTime;
+      const defaultStamp = isCorrect ? 'confident' : 'knowledge';
+      sess.submitted[qId] = { selectedIdx: sel, isCorrect, timeMs, stamp: defaultStamp };
+      sess.showExp[qId] = !!appState.settings.autoExpandExplanation;
+      recordAttempt(qId, sel, isCorrect, defaultStamp, timeMs);
+      renderCurrentTab();
+    }
+    function updateStamp(qId, stampId) {
+      const sess = uiState.session;
+      const subData = sess.submitted[qId];
+      if (!subData) return;
+      subData.stamp = stampId;
+      const log = getLog(qId);
+      if (log.attempts.length > 0) log.attempts[log.attempts.length - 1].stamp = stampId;
+      if (!subData.isCorrect) {
+        log.reviewStatus = 'active';
+        log.reviewReason = stampId === 'careless' ? 'careless' : 'knowledge';
+        log.provisionalDate = null;
+      } else if (stampId === 'guess') {
+        log.reviewStatus = 'active';
+        if (log.reviewReason !== 'knowledge') log.reviewReason = 'guess';
+        log.provisionalDate = null;
+      } else if (stampId === 'confident') {
+        if (log.reviewStatus === 'active' && log.reviewReason !== 'knowledge') {
+          log.reviewStatus = 'none';
+          log.reviewReason = null;
+        }
+      }
+      saveState();
+      showToast(`スタンプを「${STAMPS[stampId].short}」に更新しました`, 'info');
+      renderCurrentTab();
+    }
+    function toggleExplanation(qId) { uiState.session.showExp[qId] = !uiState.session.showExp[qId]; renderCurrentTab(); }
+    function handleToggleBookmark(qId) { toggleBookmark(qId); renderCurrentTab(); }
+    function nextQuestion() {
+      const sess = uiState.session;
+      if (sess.index + 1 < sess.queue.length) {
+        sess.index++;
+        sess.qStartTime = Date.now();
+        renderCurrentTab();
+      } else {
+        sess.finished = true;
+        if (sess.timerInterval) clearInterval(sess.timerInterval);
+        renderCurrentTab();
+      }
+    }
+    function prevQuestion() { if (uiState.session.index > 0) { uiState.session.index--; renderCurrentTab(); } }
+    function finishTestMode() {
+      const sess = uiState.session;
+      if (sess.timerInterval) clearInterval(sess.timerInterval);
+      const avgTime = Math.round((Date.now() - sess.startTime) / sess.queue.length);
+      sess.queue.forEach(q => {
+        const sel = sess.selected[q.id];
+        const isCorrect = sel === q.correctIndex;
+        const stamp = isCorrect ? 'confident' : 'knowledge';
+        sess.submitted[q.id] = { selectedIdx: sel, isCorrect, timeMs: avgTime, stamp };
+        recordAttempt(q.id, sel !== undefined ? sel : -1, isCorrect, stamp, avgTime);
+      });
+      sess.finished = true;
+      renderCurrentTab();
+    }
+
+    function renderSessionSummary(container) {
+      const sess = uiState.session;
+      const total = sess.queue.length;
+      const correctCount = sess.queue.filter(q => sess.submitted[q.id]?.isCorrect).length;
+      const rate = Math.round((correctCount / total) * 100);
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-8 text-center shadow-sm space-y-4">
+            <div class="text-4xl">${rate >= 80 ? '🏆' : rate >= 60 ? '👍' : '🔥'}</div>
+            <h2 class="text-2xl font-bold text-slate-900">演習お疲れさまでした！</h2>
+            <div class="flex justify-center items-baseline gap-2">
+              <span class="text-5xl font-bold text-indigo-600">${rate}%</span>
+              <span class="text-slate-500 font-medium">(${correctCount} / ${total} 問正解)</span>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="exitSession()" class="px-5 py-2.5 rounded-xl font-bold bg-slate-900 text-white hover:bg-indigo-600">演習トップへ戻る</button>
+              <button onclick="exitSession(); switchTab('analytics');" class="px-5 py-2.5 rounded-xl font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">📊 分析を見る</button>
+              <button onclick="exitSession(); switchTab('review');" class="px-5 py-2.5 rounded-xl font-bold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100">📚 要復習＆講義室へ</button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <h3 class="text-sm font-bold text-slate-700">解答結果と4層解説の確認</h3>
+            ${sess.queue.map((q, idx) => {
+              const res = sess.submitted[q.id];
+              const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+              return `
+                <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                  <summary class="px-4 py-3.5 cursor-pointer flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-lg shrink-0">${res.isCorrect ? '✅' : '❌'}</span>
+                      <span class="text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${sub.badge}">${sub.name}</span>
+                      <span class="text-sm font-medium text-slate-800 truncate">問${idx+1}: ${q.questionText.replace(/<[^>]+>/g, '')}</span>
+                    </div>
+                    <span class="text-xs text-indigo-600 font-bold shrink-0">解説 ▼</span>
+                  </summary>
+                  <div class="px-4 pb-5 pt-2 border-t border-slate-100 space-y-3">
+                    <div class="text-xs text-slate-500">あなたの解答: ${res.selectedIdx >= 0 ? ['①','②','③','④','⑤','⑥'][res.selectedIdx] : '未選択'} ／ 正解: ${['①','②','③','④','⑤','⑥'][q.correctIndex]}</div>
+                    ${renderFourLayerExplanation(q.explanation)}
+                  </div>
+                </details>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. TAB 2: REVIEW HUB & ORDER-MADE TEXTBOOK (ALL 9 SUBJECTS)
+    // =========================================================================
+    function renderReviewHub(container) {
+      const allReview = getReviewQueue('all');
+      const filteredReview = getReviewQueue(uiState.reviewFilterSubject);
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+              <button onclick="setReviewSubTab('list')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${uiState.reviewSubTab === 'list' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                📋 要復習 (${allReview.length})
+              </button>
+              <button onclick="setReviewSubTab('bookshelf')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${uiState.reviewSubTab === 'bookshelf' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                📖 マイ教科書棚 (${appState.textbooks.length})
+              </button>
+              <button onclick="setReviewSubTab('generate')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${uiState.reviewSubTab === 'generate' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                ✨ 教科書を自動生成
+              </button>
+            </div>
+          </div>
+          ${uiState.reviewSubTab === 'list' ? renderReviewListSection(filteredReview) : ''}
+          ${uiState.reviewSubTab === 'bookshelf' ? renderBookshelfSection() : ''}
+          ${uiState.reviewSubTab === 'generate' ? renderTextbookGeneratorSection() : ''}
+        </div>
+      `;
+    }
+
+    function setReviewSubTab(st) { uiState.reviewSubTab = st; renderCurrentTab(); }
+
+    function renderReviewListSection(reviewList) {
+      return `
+        <div class="space-y-4">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="text-xs text-indigo-900 leading-relaxed">
+              <strong>ハイブリッド卒業ルール：</strong>「× ケアレスミス / △ 勘」は <strong>1回◎確信</strong> で卒業。「✕ 知識不足」は <strong>日をまたいで2回連続◎確信</strong> で完全卒業（1回目クリアで仮卒業ステータス）。
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <select onchange="uiState.reviewFilterSubject = this.value; renderCurrentTab();" class="rounded-xl border border-indigo-200 px-3 py-2 text-xs font-bold bg-white">
+                ${renderGroupedSubjectOptions(uiState.reviewFilterSubject, true, '全9科目')}
+              </select>
+              <button onclick="startReviewPractice()" ${reviewList.length === 0 ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 shadow-sm">
+                🔥 要復習を一気に演習 (${reviewList.length}問)
+              </button>
+            </div>
+          </div>
+          ${reviewList.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-3">
+              <div class="text-4xl">✨</div>
+              <h3 class="text-lg font-bold text-slate-800">該当する要復習問題はありません</h3>
+              <p class="text-sm text-slate-500">演習で間違えた問題や「△ 勘で正解」にした問題が自動でここに集まります。</p>
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${reviewList.map(q => {
+                const log = getLog(q.id);
+                const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+                let statusBadge = '';
+                if (log.reviewStatus === 'provisional') statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">仮卒業・確認待ち（翌日以降にもう1回◎で卒業）</span>`;
+                else if (log.reviewReason === 'knowledge') statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">✕ 知識不足（2日連続◎必要）</span>`;
+                else if (log.reviewReason === 'careless') statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">× ケアレスミス</span>`;
+                else if (log.reviewReason === 'guess') statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">△ 勘で正解</span>`;
+                else statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">★ ブックマーク</span>`;
+
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="space-y-1.5 min-w-0">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+                        <span class="text-xs text-slate-500 font-medium">${escapeHtml(q.unit)}</span>
+                        ${statusBadge}
+                      </div>
+                      <p class="text-sm font-medium text-slate-800 line-clamp-2">${q.questionText.replace(/<[^>]+>/g, '')}</p>
+                    </div>
+                    <button onclick="jumpToGenerateTextbook('${q.subject}', '${q.unit}')" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                      ✨ この単元の教科書作成
+                    </button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function startReviewPractice() {
+      const list = getReviewQueue(uiState.reviewFilterSubject);
+      uiState.currentTab = 'practice';
+      uiState.practiceMode = 'instant';
+      startPracticeSession(false, list);
+    }
+
+    function renderBookshelfSection() {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${appState.textbooks.map(tb => {
+            const sub = SUBJECTS[tb.subject] || SUBJECTS.earth;
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:border-indigo-300 transition-all flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name} / ${escapeHtml(tb.unit)}</span>
+                    <span class="text-[11px] text-slate-400">${tb.createdAt || ''} ${tb.isSample ? '(サンプル)' : ''}</span>
+                  </div>
+                  <h3 class="text-lg font-bold text-slate-900 leading-snug">${escapeHtml(tb.title)}</h3>
+                  <p class="text-xs text-slate-500 line-clamp-2">${(tb.story || '').replace(/<[^>]+>/g, '')}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                  <button onclick="openTextbook('${tb.id}')" class="flex-1 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700">📖 教科書を開く</button>
+                  <button onclick="deleteTextbook('${tb.id}')" class="px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50">削除</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openTextbook(tbId) { uiState.activeTextbookId = tbId; uiState.textbookPage = 'lecture'; uiState.tbPracticeState = {}; renderCurrentTab(); }
+
+    function deleteTextbook(tbId) {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-bold text-slate-900">教科書を削除しますか？</h3>
+          <p class="text-sm text-slate-600">マイ教科書棚からこの教科書を削除します。この操作は取り消せません。</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="appState.textbooks = appState.textbooks.filter(t => t.id !== '${tbId}'); saveState(); closeModal(); showToast('教科書を削除しました', 'info'); renderCurrentTab();" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">削除する</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function jumpToGenerateTextbook(subjectId, unitName) {
+      uiState.genTargetSubject = subjectId;
+      uiState.genTargetUnit = unitName;
+      uiState.currentTab = 'review';
+      uiState.activeTextbookId = null;
+      uiState.reviewSubTab = 'generate';
+      renderCurrentTab();
+    }
+
+    function renderTextbookGeneratorSection() {
+      const sub = SUBJECTS[uiState.genTargetSubject] || SUBJECTS.earth;
+      const weaknessSummary = buildWeaknessContext(uiState.genTargetSubject, uiState.genTargetUnit);
+      return `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">✨ 世界に一つだけのオーダーメイド教科書を生成（全9科目対応）</h3>
+              <p class="text-sm text-slate-500 mt-1">
+                誤答ログと弱点レーダー数値を分析し、単なる問題解説ではなく「基礎から体系的に学べるあなた専用の参考書の1章＋確認問題」を自動執筆します。
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">対象科目（全9科目）</label>
+                <select onchange="uiState.genTargetSubject = this.value; uiState.genTargetUnit = SUBJECTS[this.value].axes[0]; renderCurrentTab();" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  ${renderGroupedSubjectOptions(uiState.genTargetSubject, false)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1.5">対象単元（レーダー軸）</label>
+                <select onchange="uiState.genTargetUnit = this.value; renderCurrentTab();" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+                  ${sub.axes.map(ax => `<option value="${ax}" ${uiState.genTargetUnit === ax ? 'selected' : ''}>${ax}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-1.5">
+              <div class="text-xs font-bold text-slate-600">📊 AIに渡されるあなたの学習カルテ（自動集計）</div>
+              <p class="text-xs text-slate-600 whitespace-pre-line leading-relaxed">${escapeHtml(weaknessSummary)}</p>
+            </div>
+            <button onclick="generateBespokeTextbook()" ${uiState.isGenerating ? 'disabled' : ''} class="w-full py-3.5 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 shadow-sm transition-all flex items-center justify-center gap-2">
+              ${uiState.isGenerating
+                ? '<span class="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span> オーダーメイド教科書を執筆中...'
+                : '✨ オーダーメイド教科書を生成'}
+            </button>
+          </div>
+
+          <details class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <summary class="px-5 py-3.5 text-xs font-bold text-slate-600 cursor-pointer hover:bg-slate-50">
+              🛠️ 裏メニュー：APIキーなし／手動オーダー用プロンプトコピー＆JSON取込
+            </summary>
+            <div class="p-5 border-t border-slate-100 space-y-4">
+              <button onclick="copyTextToClipboard(buildTextbookPrompt(uiState.genTargetSubject, uiState.genTargetUnit))" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600">
+                📋 手動オーダー用プロンプトをコピー
+              </button>
+              <textarea id="manual-tb-json" rows="5" placeholder='ここにAIが出力した教科書のJSONを貼り付け...' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono-code"></textarea>
+              <button onclick="importManualTextbookJson()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">
+                📥 教科書JSONを手動取り込み
+              </button>
+            </div>
+          </details>
+        </div>
+      `;
+    }
+
+    function buildWeaknessContext(subjectId, unitName) {
+      const qs = appState.questions.filter(q => q.subject === subjectId && q.unit === unitName && !q.flagged);
+      let totalAtt = 0, correctAtt = 0;
+      const missedDetails = [];
+      qs.forEach(q => {
+        const log = appState.logs[q.id];
+        if (!log || log.attempts.length === 0) return;
+        log.attempts.forEach(a => { totalAtt++; if (a.correct) correctAtt++; });
+        const last = log.attempts[log.attempts.length - 1];
+        if (!last.correct || last.stamp === 'guess') {
+          const chosenText = last.selectedIdx >= 0 ? (q.options[last.selectedIdx] || '') : '未選択';
+          missedDetails.push(`・問題「${q.questionText.replace(/<[^>]+>/g, '').slice(0, 40)}...」で「${chosenText.slice(0, 28)}」を選びミス（理由:${STAMPS[last.stamp]?.short || '不明'}）`);
+        }
+      });
+      const accStr = totalAtt > 0 ? `${Math.round((correctAtt / totalAtt) * 100)}% (${correctAtt}/${totalAtt})` : '未演習';
+      const detailStr = missedDetails.length > 0 ? missedDetails.join('\n') : '（この単元の具体的な誤答ログはまだないため、共通テストで差がつく重要原理と頻出ひっかけを中心に体系解説してください）';
+      return `対象：${SUBJECTS[subjectId].name} ＞ ${unitName}\n現在の通算正答率：${accStr}\n主なつまずき：\n${detailStr}`;
+    }
+
+    function buildTextbookPrompt(subjectId, unitName) {
+      const context = buildWeaknessContext(subjectId, unitName);
+      return `あなたは共通テスト対策の超一流講師です。以下の学習カルテに基づき、単なる問題解説ではなく「世界に一つだけの参考書の1章」としてオーダーメイド講義教科書と定着確認問題（3〜4問）をJSON形式で執筆してください。
+
+【学習カルテ】
+${context}
+
+【出力JSONスキーマ（厳守）】
+{
+  "title": "教科書のタイトル",
+  "story": "導入・この単元の全体像（3〜4文）",
+  "sections": [
+    {
+      "heading": "1. 見出し",
+      "body": "体系的な講義本文（<strong>や<sub>等可）",
+      "highlight": "生徒の弱点に合わせた重点解説コラム（不要ならnull）"
+    }
+  ],
+  "comparisonTables": [
+    {
+      "title": "整理・比較テーブルのタイトル",
+      "headers": ["列1", "列2", "列3"],
+      "rows": [["値1", "値2", "値3"]]
+    }
+  ],
+  "kyotsuTips": ["共テの落とし穴メモ1", "メモ2", "メモ3"],
+  "practiceQuestions": [
+    {
+      "id": "q1",
+      "questionText": "確認問題の問題文",
+      "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"],
+      "correctIndex": 0,
+      "explanation": {
+        "core": "結論・コア知識（1〜2行）",
+        "optionsAnalysis": ["①【○ 正解】...", "②【× 誤り】...", "③【× 誤り】...", "④【× 誤り】..."],
+        "coreTakeaway": "この単元で身につけるべき知識の型・本質（具体→抽象）",
+        "metaPattern": "本番の共テメタ・攻略の着眼点（具体→抽象）"
+      }
+    }
+  ]
+}
+必ず有効なJSONオブジェクトのみを出力してください。`;
+    }
+
+    function importManualTextbookJson() {
+      const raw = document.getElementById('manual-tb-json')?.value?.trim();
+      if (!raw) { showToast('JSONを入力してください', 'warning'); return; }
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const data = JSON.parse(cleaned);
+        const tb = { id: 'tb_' + Date.now(), subject: uiState.genTargetSubject, unit: uiState.genTargetUnit, createdAt: getTodayStr(), ...data };
+        appState.textbooks.unshift(tb);
+        saveState();
+        showToast('教科書を取り込みました！', 'success');
+        openTextbook(tb.id);
+      } catch (e) { showToast('JSONエラー: ' + e.message, 'error'); }
+    }
+
+    async function callGeminiWithBackoff(promptText, jsonMode = true) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) throw new Error('APIキーが設定されていません');
+      const model = (appState.settings.model || 'gemini-2.5-flash').trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: jsonMode ? { responseMimeType: 'application/json' } : {}
+      };
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok) return await res.json();
+        if ((res.status === 429 || res.status >= 500) && attempt < delays.length) {
+          await new Promise(r => setTimeout(r, delays[attempt]));
+          continue;
+        }
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+    }
+
+    async function generateBespokeTextbook() {
+      uiState.isGenerating = true;
+      renderCurrentTab();
+      try {
+        const prompt = buildTextbookPrompt(uiState.genTargetSubject, uiState.genTargetUnit);
+        const result = await callGeminiWithBackoff(prompt, true);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('AIから有効な応答が得られませんでした');
+        const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const data = JSON.parse(cleaned);
+        const newTb = { id: 'tb_' + Date.now(), subject: uiState.genTargetSubject, unit: uiState.genTargetUnit, createdAt: getTodayStr(), ...data };
+        appState.textbooks.unshift(newTb);
+        saveState();
+        uiState.isGenerating = false;
+        showToast('オーダーメイド教科書が完成しました！', 'success');
+        openTextbook(newTb.id);
+      } catch (e) {
+        uiState.isGenerating = false;
+        showToast('生成エラー: ' + e.message, 'error');
+        renderCurrentTab();
+      }
+    }
+
+    function getTextbookTables(tb) {
+      if (Array.isArray(tb.comparisonTables) && tb.comparisonTables.length > 0) return tb.comparisonTables;
+      if (tb.comparisonTable) return [tb.comparisonTable];
+      return [];
+    }
+
+    function renderTextbookViewer(container) {
+      const tb = appState.textbooks.find(t => t.id === uiState.activeTextbookId);
+      if (!tb) { uiState.activeTextbookId = null; renderCurrentTab(); return; }
+      const sub = SUBJECTS[tb.subject] || SUBJECTS.earth;
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <button onclick="uiState.activeTextbookId = null; renderCurrentTab();" class="text-xs font-bold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg bg-slate-100">← 教科書棚へ戻る</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="uiState.textbookPage = 'lecture'; renderCurrentTab();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${uiState.textbookPage === 'lecture' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">1. 講義ページ</button>
+              <button onclick="uiState.textbookPage = 'practice'; renderCurrentTab();" class="px-3.5 py-1.5 rounded-lg text-xs font-bold ${uiState.textbookPage === 'practice' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">2. 確認問題 (${(tb.practiceQuestions || []).length}問)</button>
+              <button onclick="printTextbook('${tb.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">🖨️ PDF保存 / 印刷</button>
+            </div>
+          </div>
+          ${uiState.textbookPage === 'lecture' ? renderTextbookLecturePage(tb, sub) : renderTextbookPracticePage(tb, sub)}
+        </div>
+      `;
+    }
+
+    function renderTextbookLecturePage(tb, sub) {
+      const tables = getTextbookTables(tb);
+      return `
+        <article class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-8 md:p-10 shadow-sm space-y-7">
+          <header class="border-b-2 border-slate-900 pb-4 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+              <span class="text-xs font-bold text-slate-500">${escapeHtml(tb.unit)}</span>
+              <span class="text-xs text-slate-400 ml-auto">オーダーメイド教科書 / ${tb.createdAt || ''}</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">${escapeHtml(tb.title)}</h1>
+          </header>
+          <section class="bg-slate-50 border-l-4 border-indigo-600 rounded-r-xl p-4 md:p-5">
+            <div class="text-xs font-bold text-indigo-700 uppercase tracking-wider mb-1">Introduction / この単元の全体像</div>
+            <p class="text-sm md:text-base text-slate-800 leading-relaxed">${tb.story || ''}</p>
+          </section>
+          <div class="space-y-6">
+            ${(tb.sections || []).map(sec => `
+              <section class="space-y-3">
+                <h2 class="text-lg font-bold text-slate-900 border-b border-slate-200 pb-1.5">${escapeHtml(sec.heading)}</h2>
+                <p class="text-sm md:text-base text-slate-700 leading-loose">${sec.body}</p>
+                ${sec.highlight ? `
+                  <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm text-indigo-950 leading-relaxed">
+                    <div class="font-bold text-indigo-700 text-xs mb-1">★ あなた向け重点解説</div>
+                    <div>${sec.highlight}</div>
+                  </div>
+                ` : ''}
+              </section>
+            `).join('')}
+          </div>
+          ${tables.map(tbl => `
+            <section class="space-y-2.5">
+              <h2 class="text-base font-bold text-slate-900">📊 ${escapeHtml(tbl.title || '整理・比較テーブル')}</h2>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-xs sm:text-sm text-left">
+                  <thead class="bg-slate-100 text-slate-800 font-bold">
+                    <tr>${(tbl.headers || []).map(h => `<th class="px-3.5 py-2.5 border-b border-slate-200">${h}</th>`).join('')}</tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${(tbl.rows || []).map(row => `<tr class="hover:bg-slate-50">${row.map(c => `<td class="px-3.5 py-2.5 text-slate-700">${c}</td>`).join('')}</tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          `).join('')}
+          ${(tb.kyotsuTips && tb.kyotsuTips.length > 0) ? `
+            <section class="bg-amber-50/80 border border-amber-200 rounded-2xl p-5 space-y-2">
+              <h2 class="text-sm font-bold text-amber-900">💡 共通テストの落とし穴メモ</h2>
+              <ul class="space-y-1.5 text-sm text-slate-800 list-disc pl-5">
+                ${tb.kyotsuTips.map(tip => `<li>${tip}</li>`).join('')}
+              </ul>
+            </section>
+          ` : ''}
+          <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="printTextbook('${tb.id}')" class="px-4 py-2.5 rounded-xl text-sm font-bold border border-slate-300 text-slate-700 hover:bg-slate-50">🖨️ PDFに保存 / 印刷</button>
+            <button onclick="uiState.textbookPage = 'practice'; renderCurrentTab();" class="px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm">✏️ 確認問題へ移る →</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderTextbookPracticePage(tb, sub) {
+      const qs = tb.practiceQuestions || [];
+      return `
+        <div class="space-y-5">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-indigo-900 text-base">定着確認問題：${escapeHtml(tb.title)}</h2>
+              <p class="text-xs text-indigo-700 mt-0.5">直前の講義内容が身についているか確認しましょう。</p>
+            </div>
+            <button onclick="uiState.textbookPage = 'lecture'; renderCurrentTab();" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-indigo-700 border border-indigo-200">← 講義に戻る</button>
+          </div>
+          ${qs.map((q, qIdx) => {
+            const st = uiState.tbPracticeState[q.id] || { selected: undefined, eliminated: new Set(), submitted: false };
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div class="font-bold text-slate-900 text-sm md:text-base">確認問題 ${qIdx + 1}. ${q.questionText}</div>
+                <div class="space-y-2">
+                  ${q.options.map((opt, oIdx) => {
+                    const isElim = st.eliminated && st.eliminated.has(oIdx);
+                    const isSel = st.selected === oIdx;
+                    let cls = 'bg-white border-slate-200 hover:border-indigo-300';
+                    if (st.submitted) {
+                      if (oIdx === q.correctIndex) cls = 'bg-emerald-50 border-emerald-500';
+                      else if (isSel) cls = 'bg-rose-50 border-rose-400';
+                    } else if (isSel) cls = 'bg-indigo-50 border-indigo-600';
+                    return `
+                      <div class="flex items-stretch gap-2">
+                        <button onclick="tbSelectOption('${q.id}', ${oIdx})" ${st.submitted ? 'disabled' : ''} class="flex-1 text-left p-3 rounded-xl border-2 text-sm flex items-start gap-2.5 ${cls} ${isElim ? 'eliminated-option' : ''}">
+                          <span class="font-bold text-xs px-1.5 py-0.5 rounded bg-slate-100">${['①','②','③','④'][oIdx]}</span>
+                          <span class="option-text">${opt}</span>
+                        </button>
+                        <button onclick="tbToggleElim('${q.id}', ${oIdx})" class="w-10 shrink-0 rounded-xl border text-xs font-bold ${isElim ? 'bg-slate-700 text-white' : 'bg-slate-50 text-slate-400 border-slate-200'}">×</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+                ${!st.submitted ? `
+                  <button onclick="tbSubmit('${q.id}')" ${st.selected === undefined ? 'disabled' : ''} class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white disabled:opacity-40">解答を確定する</button>
+                ` : `
+                  <div class="space-y-3 pt-2">
+                    <div class="text-sm font-bold ${st.selected === q.correctIndex ? 'text-emerald-700' : 'text-rose-700'}">
+                      ${st.selected === q.correctIndex ? '🎉 正解！' : `💡 不正解（正解：${['①','②','③','④'][q.correctIndex]}）`}
+                    </div>
+                    ${renderFourLayerExplanation(q.explanation)}
+                  </div>
+                `}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function tbSelectOption(qId, idx) {
+      if (!uiState.tbPracticeState[qId]) uiState.tbPracticeState[qId] = { selected: undefined, eliminated: new Set(), submitted: false };
+      uiState.tbPracticeState[qId].selected = idx;
+      renderCurrentTab();
+    }
+    function tbToggleElim(qId, idx) {
+      if (!uiState.tbPracticeState[qId]) uiState.tbPracticeState[qId] = { selected: undefined, eliminated: new Set(), submitted: false };
+      const s = uiState.tbPracticeState[qId].eliminated;
+      if (s.has(idx)) s.delete(idx); else s.add(idx);
+      renderCurrentTab();
+    }
+    function tbSubmit(qId) { if (uiState.tbPracticeState[qId]) { uiState.tbPracticeState[qId].submitted = true; renderCurrentTab(); } }
+
+    function printTextbook(tbId) {
+      const tb = appState.textbooks.find(t => t.id === tbId);
+      if (!tb) return;
+      const sub = SUBJECTS[tb.subject] || SUBJECTS.earth;
+      const tables = getTextbookTables(tb);
+      document.getElementById('print-area').innerHTML = `
+        <div class="space-y-5">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 8px;">
+            <div style="font-size: 9pt; color: #475569;">${sub.name} ／ ${escapeHtml(tb.unit)} ／ オーダーメイド教科書 (${tb.createdAt || ''})</div>
+            <h1 style="font-size: 18pt; font-weight: bold; margin-top: 4px;">${escapeHtml(tb.title)}</h1>
+          </div>
+          <div style="background: #f8fafc; border-left: 4px solid #4f46e5; padding: 10px 14px;">
+            <strong>【この単元の全体像】</strong><br/>${tb.story || ''}
+          </div>
+          ${(tb.sections || []).map(sec => `
+            <div class="print-avoid-break" style="margin-top: 14px;">
+              <h2 style="font-size: 13pt; font-weight: bold; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; margin-bottom: 6px;">${escapeHtml(sec.heading)}</h2>
+              <p>${sec.body}</p>
+              ${sec.highlight ? `<div class="print-highlight-box" style="margin-top: 8px; padding: 8px 12px; border-radius: 6px;"><strong>★ あなた向け重点解説：</strong><br/>${sec.highlight}</div>` : ''}
+            </div>
+          `).join('')}
+          ${tables.map(tbl => `
+            <div class="print-avoid-break" style="margin-top: 16px;">
+              <h2 style="font-size: 12pt; font-weight: bold; margin-bottom: 6px;">${escapeHtml(tbl.title || '整理表')}</h2>
+              <table>
+                <thead><tr>${(tbl.headers || []).map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                <tbody>${(tbl.rows || []).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>
+          `).join('')}
+          ${(tb.kyotsuTips && tb.kyotsuTips.length > 0) ? `
+            <div class="print-avoid-break" style="margin-top: 14px; border: 1px solid #d97706; padding: 10px 14px; border-radius: 6px;">
+              <strong>💡 共通テストの落とし穴メモ</strong>
+              <ul style="margin-top: 4px; padding-left: 18px; list-style: disc;">
+                ${tb.kyotsuTips.map(t => `<li>${t}</li>`).join('')}
+              </ul>
+            </div>
+          ` : ''}
+          ${(tb.practiceQuestions && tb.practiceQuestions.length > 0) ? `
+            <div class="print-break-before" style="margin-top: 20px;">
+              <h2 style="font-size: 14pt; font-weight: bold; border-bottom: 2px solid #0f172a; padding-bottom: 4px; margin-bottom: 12px;">定着確認問題</h2>
+              ${tb.practiceQuestions.map((q, i) => `
+                <div class="print-avoid-break" style="margin-bottom: 14px;">
+                  <div style="font-weight: bold;">問${i+1}. ${q.questionText}</div>
+                  <div style="margin-top: 4px; padding-left: 12px;">
+                    ${q.options.map((o, oi) => `<div>${['①','②','③','④'][oi]} ${o}</div>`).join('')}
+                  </div>
+                </div>
+              `).join('')}
+              <div style="margin-top: 20px; border-top: 1px dashed #94a3b8; padding-top: 10px; font-size: 9pt;">
+                <strong>【解答・要点】</strong><br/>
+                ${tb.practiceQuestions.map((q, i) => `問${i+1}: ${['①','②','③','④'][q.correctIndex]}（${q.explanation?.core || ''}）`).join('<br/>')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+      window.print();
+    }
+
+    // =========================================================================
+    // 11. TAB 3: ANALYTICS DASHBOARD (ALL 9 SUBJECTS + ALL vs RECENT 30)
+    // =========================================================================
+    function getChronologicalSubjectAttempts(subjectId) {
+      const qMap = {};
+      appState.questions.forEach(q => { if (q.subject === subjectId && !q.flagged) qMap[q.id] = q; });
+      const all = [];
+      Object.keys(qMap).forEach(qId => {
+        const log = appState.logs[qId];
+        if (log && Array.isArray(log.attempts)) {
+          log.attempts.forEach(a => all.push({ qId, unit: qMap[qId].unit, correct: a.correct, stamp: a.stamp, timestamp: a.timestamp || 0 }));
+        }
+      });
+      Object.keys(appState.logs).forEach(key => {
+        if (key.startsWith(`__demo_${subjectId}_`)) {
+          (appState.logs[key].attempts || []).forEach(a => all.push({ qId: key, unit: a.unit, correct: a.correct, stamp: a.stamp, timestamp: a.timestamp || 0 }));
+        }
+      });
+      all.sort((a, b) => a.timestamp - b.timestamp);
+      return all;
+    }
+
+    function computeSubjectRadarStats(subjectId) {
+      const axes = SUBJECTS[subjectId].axes;
+      const allAttempts = getChronologicalSubjectAttempts(subjectId);
+      const recent30 = allAttempts.slice(-30);
+      const calcByAxes = (list) => axes.map(ax => {
+        const items = list.filter(x => x.unit === ax);
+        if (items.length === 0) return { acc: null, count: 0 };
+        return { acc: Math.round((items.filter(x => x.correct).length / items.length) * 100), count: items.length };
+      });
+      return { totalCount: allAttempts.length, recentCount: recent30.length, allStats: calcByAxes(allAttempts), recentStats: calcByAxes(recent30) };
+    }
+
+    function computeGlobalSkillRadarData() {
+      let kTot = 0, kOk = 0, tTot = 0, tOk = 0, gTot = 0, gOk = 0, thTot = 0, thOk = 0;
+      const unitAccs = [];
+      Object.values(SUBJECTS).forEach(sub => {
+        computeSubjectRadarStats(sub.id).allStats.forEach(st => { if (st.acc !== null) unitAccs.push(st.acc); });
+        appState.questions.filter(q => q.subject === sub.id && !q.flagged).forEach(q => {
+          const log = appState.logs[q.id];
+          if (!log || log.attempts.length === 0) return;
+          log.attempts.forEach(a => {
+            const sk = q.skills || [];
+            if (sk.includes('knowledge')) { kTot++; if (a.correct && a.stamp !== 'knowledge') kOk++; }
+            if (sk.includes('trap') || a.stamp === 'careless') { tTot++; if (a.correct) tOk++; }
+            if (sk.includes('graph') || q.chart || q.table || q.code) { gTot++; if (a.correct) gOk++; }
+            if (sk.includes('thinking')) { thTot++; if (a.correct) thOk++; }
+          });
+        });
+        Object.keys(appState.logs).forEach(key => {
+          if (key.startsWith(`__demo_${sub.id}_`)) {
+            (appState.logs[key].attempts || []).forEach(a => {
+              const sk = a.skills || [];
+              if (sk.includes('knowledge')) { kTot++; if (a.correct && a.stamp !== 'knowledge') kOk++; }
+              if (sk.includes('trap') || a.stamp === 'careless') { tTot++; if (a.correct) tOk++; }
+              if (sk.includes('graph')) { gTot++; if (a.correct) gOk++; }
+              if (sk.includes('thinking')) { thTot++; if (a.correct) thOk++; }
+            });
+          }
+        });
+      });
+      const pct = (ok, tot) => tot > 0 ? Math.round((ok / tot) * 100) : 0;
+      let stability = 0;
+      if (unitAccs.length > 0) {
+        const minAcc = Math.min(...unitAccs);
+        const avgAcc = unitAccs.reduce((a, b) => a + b, 0) / unitAccs.length;
+        const coverageBonus = Math.min(1, unitAccs.length / 25);
+        stability = Math.round((minAcc * 0.5 + avgAcc * 0.5) * coverageBonus);
+      }
+      return [pct(kOk, kTot), pct(tOk, tTot), pct(gOk, gTot), pct(thOk, thTot), stability];
+    }
+
+    function renderAnalyticsDashboard(container) {
+      const sub = SUBJECTS[uiState.analyticsSubject] || SUBJECTS.earth;
+      const radarStats = computeSubjectRadarStats(sub.id);
+      const isRecent = uiState.analyticsRange === 'recent30';
+      const activeSubValues = (isRecent ? radarStats.recentStats : radarStats.allStats).map(s => s.acc ?? 0);
+      const globalData = computeGlobalSkillRadarData();
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+              <button onclick="uiState.analyticsMode = 'subject'; renderCurrentTab();" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${uiState.analyticsMode === 'subject' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                科目別 単元レーダー
+              </button>
+              <button onclick="uiState.analyticsMode = 'global'; renderCurrentTab();" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${uiState.analyticsMode === 'global' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">
+                全9科目総合 スキルレーダー
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="injectDemoLogs()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                🧪 デモ用学習ログを投入
+              </button>
+              <button onclick="confirmResetLogs()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50">
+                履歴リセット
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-5">
+            ${uiState.analyticsMode === 'subject' ? `
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex flex-wrap gap-1.5">
+                  ${Object.values(SUBJECTS).map(s => `
+                    <button onclick="uiState.analyticsSubject = '${s.id}'; renderCurrentTab();" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${uiState.analyticsSubject === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                      ${s.name} (${s.axes.length})
+                    </button>
+                  `).join('')}
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200">
+                    <button onclick="uiState.analyticsRange = 'all'; renderCurrentTab();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${!isRecent ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500'}">全期間（通算）</button>
+                    <button onclick="uiState.analyticsRange = 'recent30'; renderCurrentTab();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${isRecent ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-500'}">直近30問</button>
+                  </div>
+                  <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${isRecent ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600'}">
+                    ${isRecent ? `直近 ${radarStats.recentCount}/30問` : `通算 ${radarStats.totalCount}問`}
+                  </span>
+                </div>
+              </div>
+              <div class="max-w-md mx-auto h-72 md:h-80 relative">
+                <canvas id="analytics-radar-canvas"></canvas>
+              </div>
+            ` : `
+              <div class="text-center space-y-1">
+                <h3 class="font-bold text-slate-900">全9科目総合 スキル・形式バランス（5角形）</h3>
+                <p class="text-xs text-slate-500">基礎知識・ひっかけ耐性・資料読解・思考力・安定力（網羅性）を全9科目合算で可視化します。</p>
+              </div>
+              <div class="max-w-md mx-auto h-72 md:h-80 relative">
+                <canvas id="analytics-radar-canvas"></canvas>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2">
+                ${GLOBAL_SKILL_AXES.map((ax, i) => `
+                  <div class="bg-slate-50 rounded-xl border border-slate-200 p-3 text-center">
+                    <div class="text-[11px] font-bold text-slate-500">${ax}</div>
+                    <div class="text-xl font-bold text-indigo-600 mt-1">${globalData[i]}%</div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Unit Comparison Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-800">${sub.name}：単元別パフォーマンス比較（通算 vs 直近30問）</h3>
+              <span class="text-xs text-slate-400">トレンド矢印（↑↓→）</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs text-slate-500 uppercase">
+                  <tr>
+                    <th class="px-5 py-3">単元（レーダー軸）</th>
+                    <th class="px-4 py-3 text-center">通算正答率</th>
+                    <th class="px-4 py-3 text-center">直近30問</th>
+                    <th class="px-4 py-3 text-center">トレンド</th>
+                    <th class="px-5 py-3 text-right">弱点フォロー</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${sub.axes.map((ax, idx) => {
+                    const allSt = radarStats.allStats[idx];
+                    const recSt = radarStats.recentStats[idx];
+                    const badgeClass = (val) => val === null ? 'bg-slate-100 text-slate-400' : val >= 80 ? 'bg-emerald-100 text-emerald-800' : val >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+                    let trendHtml = '<span class="text-slate-300 text-xs">—</span>';
+                    if (allSt.acc !== null && recSt.acc !== null) {
+                      const diff = recSt.acc - allSt.acc;
+                      if (diff >= 5) trendHtml = `<span class="text-emerald-600 font-bold text-xs">↑ +${diff}%</span>`;
+                      else if (diff <= -5) trendHtml = `<span class="text-rose-600 font-bold text-xs">↓ ${diff}%</span>`;
+                      else trendHtml = `<span class="text-slate-400 font-bold text-xs">→ 横ばい</span>`;
+                    }
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3.5 font-medium text-slate-800">${escapeHtml(ax)}</td>
+                        <td class="px-4 py-3.5 text-center">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeClass(allSt.acc)}">${allSt.acc !== null ? allSt.acc + '%' : '未演習'}</span>
+                          <span class="text-[10px] text-slate-400 ml-1">(${allSt.count})</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-center">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badgeClass(recSt.acc)}">${recSt.acc !== null ? recSt.acc + '%' : '—'}</span>
+                          <span class="text-[10px] text-slate-400 ml-1">(${recSt.count})</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-center">${trendHtml}</td>
+                        <td class="px-5 py-3.5 text-right">
+                          <button onclick="jumpToGenerateTextbook('${sub.id}', '${ax}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                            ✨ 教科書を生成
+                          </button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const ctx = document.getElementById('analytics-radar-canvas');
+      if (ctx && typeof Chart !== 'undefined') {
+        const isSub = uiState.analyticsMode === 'subject';
+        const labels = isSub ? sub.axes : GLOBAL_SKILL_AXES;
+        const dataVals = isSub ? activeSubValues : globalData;
+        const accent = isSub ? (isRecent ? '#4f46e5' : sub.color) : '#4f46e5';
+
+        const ch = new Chart(ctx, {
+          type: 'radar',
+          data: {
+            labels,
+            datasets: [{
+              label: isSub ? (isRecent ? `${sub.name} 直近30問 (%)` : `${sub.name} 通算 (%)`) : '全9科目総合スコア (%)',
+              data: dataVals,
+              backgroundColor: accent + '28',
+              borderColor: accent,
+              borderWidth: 2.5,
+              pointBackgroundColor: accent,
+              pointRadius: 4
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              r: { min: 0, max: 100, ticks: { stepSize: 20, backdropColor: 'transparent', font: { size: 10 } }, pointLabels: { font: { size: 11, weight: 'bold' }, color: '#334155' } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+        activeCharts.push(ch);
+      }
+    }
+
+    function injectDemoLogs() {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const skillPools = [['knowledge'], ['trap'], ['graph'], ['thinking'], ['knowledge', 'thinking']];
+
+      Object.values(SUBJECTS).forEach((sub, sIdx) => {
+        const key = `__demo_${sub.id}_history`;
+        const attempts = [];
+        for (let i = 0; i < 42; i++) {
+          const axIdx = i % sub.axes.length;
+          const unit = sub.axes[axIdx];
+          const isRecentPhase = i >= 12; // last 30
+          let prob = 0.65;
+          if (axIdx === 0) prob = isRecentPhase ? 0.90 : 0.35;
+          else if (axIdx === 1) prob = isRecentPhase ? 0.85 : 0.45;
+          else if (axIdx === 2) prob = isRecentPhase ? 0.35 : 0.85;
+          else if (axIdx === 3) prob = isRecentPhase ? 0.78 : 0.68;
+          else prob = isRecentPhase ? 0.62 : 0.58;
+
+          const pseudo = ((i * 37 + axIdx * 13 + sIdx * 7) % 100) / 100;
+          const ok = pseudo < prob;
+          const ts = now - (14 * dayMs) + Math.floor((i / 42) * 14 * dayMs);
+          const d = new Date(ts);
+          attempts.push({
+            date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            timestamp: ts, unit, correct: ok,
+            stamp: ok ? 'confident' : (i % 3 === 0 ? 'careless' : 'knowledge'),
+            skills: skillPools[axIdx % skillPools.length]
+          });
+        }
+        appState.logs[key] = { attempts, bookmark: false, reviewStatus: 'none', reviewReason: null };
+      });
+
+      ['earth_set1_q3', 'jh_sample_01'].forEach(id => {
+        const l = getLog(id);
+        l.attempts.push({ date: '2026-12-13', timestamp: now - dayMs, selectedIdx: 1, correct: false, stamp: 'knowledge', timeMs: 31000 });
+        l.reviewStatus = 'active';
+        l.reviewReason = 'knowledge';
+      });
+      ['chem_sample_01', 'sk_sample_01'].forEach(id => {
+        const l = getLog(id);
+        l.attempts.push({ date: getTodayStr(), timestamp: now - 3600000, selectedIdx: 1, correct: false, stamp: 'careless', timeMs: 26000 });
+        l.reviewStatus = 'active';
+        l.reviewReason = 'careless';
+      });
+
+      saveState();
+      showToast('全9科目に42問ずつの時系列デモログを投入しました！', 'success');
+      renderCurrentTab();
+    }
+
+    function confirmResetLogs() {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-bold text-slate-900">学習履歴をリセットしますか？</h3>
+          <p class="text-sm text-slate-600">すべての正誤ログ・要復習ステータスが初期化されます（問題データ・設計書・教科書は残ります）。</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="appState.logs = {}; saveState(); closeModal(); showToast('学習履歴をリセットしました', 'info'); renderCurrentTab();" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">リセットする</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 12. TAB 4: PROBLEM MANAGEMENT, 9-SUBJECT BLUEPRINTS & SETTINGS
+    // =========================================================================
+    function renderSettingsTab(container) {
+      const filteredQs = appState.questions.filter(q => {
+        if (uiState.manageSubject !== 'all' && q.subject !== uiState.manageSubject) return false;
+        if (uiState.manageSearch && !q.questionText.includes(uiState.manageSearch) && !(q.setTitle || '').includes(uiState.manageSearch)) return false;
+        return true;
+      });
+      const bpSub = SUBJECTS[uiState.blueprintSubject] || SUBJECTS.earth;
+      const usedBytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size;
+      const usedKB = (usedBytes / 1024).toFixed(1);
+      const limitKB = 5120;
+      const usagePct = Math.min(100, Math.round((usedBytes / (limitKB * 1024)) * 100));
+      const meterColor = usagePct >= 80 ? 'bg-rose-500' : usagePct >= 50 ? 'bg-amber-500' : 'bg-emerald-500';
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <!-- 1. Gemini API Settings -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">🔑 Google AI Studio 無料APIキー設定</h2>
+              <p class="text-xs text-slate-500 mt-0.5">入力したAPIキーはあなたのブラウザ内（localStorage）のみに保存され、外部に公開されません。</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div class="md:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Gemini API Key</label>
+                <div class="flex gap-2">
+                  <input id="input-api-key" type="password" value="${escapeHtml(appState.settings.apiKey)}" placeholder="AIzaSy..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono-code" />
+                  <button onclick="toggleApiKeyVisibility()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">表示</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">使用モデル</label>
+                <select id="select-api-model" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                  <option value="gemini-2.5-flash" ${appState.settings.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash（推奨・高速）</option>
+                  <option value="gemini-2.5-pro" ${appState.settings.model === 'gemini-2.5-pro' ? 'selected' : ''}>gemini-2.5-pro（高精度）</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button onclick="saveApiSettings()" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">設定を保存</button>
+              <button onclick="testApiConnection()" class="px-4 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">📡 接続テスト</button>
+            </div>
+          </section>
+
+          <!-- 2. 9-Subject Past-Exam Blueprint Editor -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">📐 科目別・過去問エッセンス設計書（全9科目）</h2>
+              <p class="text-xs text-slate-500 mt-0.5">別チャットで過去問から抽出した設計書をここに貼り付けて保存すると、AI新問生成の精度が本番レベルに上がります。</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${Object.values(SUBJECTS).map(s => `
+                <button onclick="uiState.blueprintSubject = '${s.id}'; renderCurrentTab();" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${uiState.blueprintSubject === s.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
+                  ${s.name}
+                </button>
+              `).join('')}
+            </div>
+            <textarea id="blueprint-textarea" rows="7" class="w-full rounded-xl border border-slate-300 p-3 text-xs leading-relaxed">${escapeHtml(appState.blueprints[bpSub.id] || DEFAULT_BLUEPRINTS[bpSub.id])}</textarea>
+            <div class="flex justify-end gap-2">
+              <button onclick="resetBlueprint('${bpSub.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50">初期値に戻す</button>
+              <button onclick="saveBlueprint('${bpSub.id}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700">${bpSub.name}の設計書を保存</button>
+            </div>
+          </section>
+
+          <!-- 3. JSON Question Import + Handoff Schema Copy -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">📥 問題JSONの一括取り込み</h2>
+                <p class="text-xs text-slate-500 mt-0.5">別チャットで作成した問題JSONを貼り付けるか、.jsonファイルから読み込みます。</p>
+              </div>
+              <button onclick="copyHandoffJsonSample()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+                📋 別チャット引き継ぎ用JSONフォーマット見本をコピー
+              </button>
+            </div>
+            <textarea id="import-json-text" rows="4" placeholder='[ { "id": "...", "subject": "earth", ... } ]' class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono-code"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input type="file" id="import-json-file" accept=".json" onchange="handleImportJsonFile(event)" class="text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-700" />
+              <button onclick="importQuestionsFromTextarea()" class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-indigo-600">問題を追加登録</button>
+            </div>
+          </section>
+
+          <!-- 4. Storage Meter & Backup / Restore -->
+          <section class="bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">💾 ストレージ容量＆全データバックアップ・復元</h2>
+                <p class="text-xs text-slate-500 mt-0.5">問題・履歴・教科書・設計書を保存します（安全のためAPIキーは除外）。</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="exportBackup()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">⬇ JSON保存</button>
+                <button onclick="copyBackupToClipboard()" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">📋 コピー</button>
+                <label class="px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                  ⬆ 復元
+                  <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-1.5">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-600">
+                <span>ブラウザ保存容量（localStorage使用量）</span>
+                <span>${usedKB} KB / ${limitKB} KB (${usagePct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${meterColor} transition-all" style="width: ${usagePct}%"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Question Management List -->
+          <section class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <h2 class="text-base font-bold text-slate-900">🗂️ 収録問題一覧＆メンテナンス (${filteredQs.length}問)</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <select onchange="uiState.manageSubject = this.value; renderCurrentTab();" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white">
+                  ${renderGroupedSubjectOptions(uiState.manageSubject, true, '全9科目')}
+                </select>
+                <input type="text" value="${escapeHtml(uiState.manageSearch)}" oninput="uiState.manageSearch = this.value; renderCurrentTab();" placeholder="キーワード検索..." class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs w-40" />
+              </div>
+            </div>
+            <div class="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+              ${filteredQs.map(q => {
+                const sub = SUBJECTS[q.subject] || SUBJECTS.earth;
+                return `
+                  <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50 ${q.flagged ? 'bg-rose-50/50 opacity-70' : ''}">
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${sub.badge}">${sub.name}</span>
+                        <span class="text-[11px] text-slate-500">${escapeHtml(q.unit)}</span>
+                        ${q.flagged ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">除外中</span>' : ''}
+                      </div>
+                      <p class="text-xs font-medium text-slate-800 truncate">${q.questionText.replace(/<[^>]+>/g, '')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="openEditQuestionModal('${q.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white hover:bg-slate-100">編集</button>
+                      <button onclick="toggleQuestionFlag('${q.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border ${q.flagged ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-amber-200 text-amber-700 bg-white hover:bg-amber-50'}">
+                        ${q.flagged ? '復帰' : '除外'}
+                      </button>
+                      <button onclick="confirmDeleteQuestion('${q.id}')" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-rose-200 text-rose-600 bg-white hover:bg-rose-50">削除</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function saveBlueprint(subId) {
+      appState.blueprints[subId] = document.getElementById('blueprint-textarea')?.value || '';
+      saveState();
+      showToast(`${SUBJECTS[subId].name}の設計書を保存しました`, 'success');
+    }
+    function resetBlueprint(subId) {
+      appState.blueprints[subId] = DEFAULT_BLUEPRINTS[subId];
+      saveState();
+      showToast('初期値に戻しました', 'info');
+      renderCurrentTab();
+    }
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById('input-api-key');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+    function saveApiSettings() {
+      appState.settings.apiKey = document.getElementById('input-api-key')?.value?.trim() || '';
+      appState.settings.model = document.getElementById('select-api-model')?.value || 'gemini-2.5-flash';
+      saveState();
+      showToast('API設定を保存しました', 'success');
+    }
+    async function testApiConnection() {
+      saveApiSettings();
+      showToast('Gemini APIへ接続テスト中...', 'info');
+      try {
+        const res = await callGeminiWithBackoff('Reply with {"status":"ok"}', true);
+        if (res?.candidates?.[0]) showToast('✅ API接続に成功しました！', 'success');
+        else showToast('応答が空でした。モデル名やAPIキーを確認してください', 'warning');
+      } catch (e) { showToast('❌ 接続失敗: ' + e.message, 'error'); }
+    }
+
+    function copyHandoffJsonSample() {
+      const sample = JSON.stringify([INITIAL_QUESTIONS[0]], null, 2);
+      copyTextToClipboard(sample);
+    }
+
+    function importQuestionsFromTextarea() {
+      const raw = document.getElementById('import-json-text')?.value?.trim();
+      if (!raw) { showToast('JSONを貼り付けてください', 'warning'); return; }
+      processQuestionImport(raw);
+    }
+    function handleImportJsonFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => processQuestionImport(ev.target.result);
+      reader.readAsText(file);
+    }
+    function processQuestionImport(raw) {
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const parsed = JSON.parse(cleaned);
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        let added = 0;
+        list.forEach(item => {
+          if (!item.questionText || !Array.isArray(item.options)) return;
+          if (!item.id) item.id = 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          if (!SUBJECTS[item.subject]) item.subject = 'earth';
+          const existIdx = appState.questions.findIndex(q => q.id === item.id);
+          if (existIdx >= 0) appState.questions[existIdx] = item;
+          else appState.questions.push(item);
+          added++;
+        });
+        saveState();
+        showToast(`${added}問の問題を登録しました！`, 'success');
+        renderCurrentTab();
+      } catch (e) { showToast('JSON読み込みエラー: ' + e.message, 'error'); }
+    }
+
+    function buildBackupPayload() {
+      return JSON.stringify({
+        version: '2.2',
+        exportedAt: new Date().toISOString(),
+        questions: appState.questions,
+        logs: appState.logs,
+        textbooks: appState.textbooks,
+        blueprints: appState.blueprints
+      }, null, 2);
+    }
+    function exportBackup() {
+      const blob = new Blob([buildBackupPayload()], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kyotsu_studio_v2_2_backup_${getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを書き出しました', 'success');
+    }
+    function copyBackupToClipboard() { copyTextToClipboard(buildBackupPayload()); }
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.questions)) appState.questions = data.questions;
+          if (data.logs) appState.logs = data.logs;
+          if (Array.isArray(data.textbooks)) appState.textbooks = data.textbooks;
+          if (data.blueprints) appState.blueprints = Object.assign({}, DEFAULT_BLUEPRINTS, data.blueprints);
+          saveState();
+          showToast('バックアップからデータを復元しました！', 'success');
+          renderCurrentTab();
+        } catch (err) { showToast('バックアップの読み込みに失敗しました', 'error'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleQuestionFlag(qId) {
+      const q = appState.questions.find(x => x.id === qId);
+      if (!q) return;
+      q.flagged = !q.flagged;
+      saveState();
+      showToast(q.flagged ? '出題から除外しました' : '出題に復帰しました', 'info');
+      renderCurrentTab();
+    }
+    function confirmDeleteQuestion(qId) {
+      openModal(`
+        <div class="p-6 space-y-4">
+          <h3 class="text-lg font-bold text-slate-900">この問題を完全に削除しますか？</h3>
+          <p class="text-sm text-slate-600">削除すると元に戻せません（一時的に隠したい場合は「除外」をお使いください）。</p>
+          <div class="flex justify-end gap-2">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="appState.questions = appState.questions.filter(x => x.id !== '${qId}'); saveState(); closeModal(); showToast('問題を削除しました', 'info'); renderCurrentTab();" class="px-4 py-2 rounded-xl text-sm font-bold bg-rose-600 text-white">削除する</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openEditQuestionModal(qId) {
+      const q = appState.questions.find(x => x.id === qId);
+      if (!q) return;
+      openModal(`
+        <div class="p-5 flex flex-col max-h-[88vh]">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="font-bold text-slate-900">問題の直接編集・品質管理</h3>
+            <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+          </div>
+          <div class="flex-1 overflow-y-auto space-y-3 py-3 text-xs">
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">問題文</label>
+              <textarea id="edit-q-text" rows="3" class="w-full rounded-xl border border-slate-300 p-2.5">${escapeHtml(q.questionText)}</textarea>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">選択肢（1行につき1つ）</label>
+              <textarea id="edit-q-opts" rows="4" class="w-full rounded-xl border border-slate-300 p-2.5">${escapeHtml(q.options.join('\n'))}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="font-bold text-slate-600 block mb-1">正解番号（0=①, 1=②...）</label>
+                <input id="edit-q-ans" type="number" min="0" max="5" value="${q.correctIndex}" class="w-full rounded-xl border border-slate-300 p-2" />
+              </div>
+              <div class="flex items-end">
+                <label class="flex items-center gap-2 font-bold text-rose-600 cursor-pointer pb-2">
+                  <input id="edit-q-flag" type="checkbox" ${q.flagged ? 'checked' : ''} />
+                  要確認（出題から除外）
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">① 結論・コア知識</label>
+              <textarea id="edit-q-core" rows="2" class="w-full rounded-xl border border-slate-300 p-2">${escapeHtml(q.explanation?.core || '')}</textarea>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">③-A 知識の型・本質（具体→抽象）</label>
+              <textarea id="edit-q-takeaway" rows="2" class="w-full rounded-xl border border-slate-300 p-2">${escapeHtml(q.explanation?.coreTakeaway || q.explanation?.unitCore || '')}</textarea>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">③-B 本番の共テメタ・着眼点（具体→抽象）</label>
+              <textarea id="edit-q-meta" rows="2" class="w-full rounded-xl border border-slate-300 p-2">${escapeHtml(q.explanation?.metaPattern || q.explanation?.examMeta || '')}</textarea>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">キャンセル</button>
+            <button onclick="saveEditedQuestion('${q.id}')" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">変更を保存</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveEditedQuestion(qId) {
+      const q = appState.questions.find(x => x.id === qId);
+      if (!q) return;
+      q.questionText = document.getElementById('edit-q-text').value;
+      q.options = document.getElementById('edit-q-opts').value.split('\n').map(s => s.trim()).filter(Boolean);
+      q.correctIndex = parseInt(document.getElementById('edit-q-ans').value, 10) || 0;
+      q.flagged = document.getElementById('edit-q-flag').checked;
+      if (!q.explanation) q.explanation = {};
+      q.explanation.core = document.getElementById('edit-q-core').value;
+      q.explanation.coreTakeaway = document.getElementById('edit-q-takeaway').value;
+      q.explanation.metaPattern = document.getElementById('edit-q-meta').value;
+      saveState();
+      closeModal();
+      showToast('問題データを更新しました', 'success');
+      renderCurrentTab();
+    }
+
+    // =========================================================================
+    // 13. BOOTSTRAP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateHeaderBadges();
+      switchTab('practice');
+    });
+  </script>
+</body>
+</html>
